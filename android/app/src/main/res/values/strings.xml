@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">x-search</string>
+    <string name="sc_voice">Voice search</string>
+    <string name="sc_images">Images</string>
+    <string name="sc_videos">Videos</string>
+    <string name="sc_news">News</string>
+</resources>

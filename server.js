@@ -102,11 +102,12 @@ function gNorm(type, x) {
   return { title: x.title || '', url: x.link || '', desc: (x.snippet || '').replace(/\s+/g, ' '), thumb: /^https:/.test(th) ? th : '',
     host: x.displayLink || '', fav: favOf(x.displayLink), age: '', dur: '' };
 }
-async function googleSearch(type, q, page) {
+async function googleSearch(type, q, page, tf) {
   const p = new URLSearchParams({ key: GKEY, cx: GCX, q, num: '10', start: String(page * 10 + 1) });
   if (type === 'images') p.set('searchType', 'image');
   if (type === 'videos') p.set('siteSearch', 'youtube.com');
   if (type === 'news') { p.set('q', q + ' news'); p.set('dateRestrict', 'm1'); p.set('sort', 'date'); }
+  if (tf && type !== 'images') p.set('dateRestrict', tf + '1');
   const r = await fetch('https://www.googleapis.com/customsearch/v1?' + p);
   if (r.status === 429 || r.status === 403) { const e = new Error('quota'); e.code = 'quota'; throw e; }
   if (!r.ok) throw new Error('upstream_' + r.status);
@@ -122,10 +123,11 @@ function bNorm(type, x) {
   if (type === 'videos') o.dur = (x.video && x.video.duration) || '';
   return o;
 }
-async function braveSearch(type, q, offset, lat, lon) {
+async function braveSearch(type, q, offset, lat, lon, tf) {
   if (type === 'images' && offset > 0) return [];
   const p = new URLSearchParams({ q, count: type === 'images' ? '60' : '15', safesearch: 'moderate' });
   if (type !== 'images') p.set('offset', String(offset));
+  if (tf && type !== 'images') p.set('freshness', { d: 'pd', w: 'pw', m: 'pm', y: 'py' }[tf]);
   const headers = { Accept: 'application/json', 'X-Subscription-Token': BKEY };
   if (lat !== null && lon !== null) { headers['X-Loc-Lat'] = String(lat); headers['X-Loc-Long'] = String(lon); }
   const r = await fetch('https://api.search.brave.com/res/v1/' + EP[type] + '?' + p, { headers });
@@ -142,12 +144,13 @@ app.get('/api/search', async (req, res) => {
   if (!q) return res.json({ results: [] });
   const offset = Math.min(9, Math.max(0, parseInt(req.query.offset) || 0));
   const lat = num(req.query.lat), lon = num(req.query.lon);
-  const ck = [GKEY ? 'g' : 'b', type, q, offset, lat, lon].join('|');
+  const tf = ['d', 'w', 'm', 'y'].includes(req.query.tf) ? req.query.tf : '';
+  const ck = [GKEY ? 'g' : 'b', type, q, offset, lat, lon, tf].join('|');
   const ttl = type === 'news' ? 3600000 : 21600000; // news 1h, everything else 6h (saves daily quota)
   const hit = cget(ck, ttl);
   if (hit) return res.json(hit);
   try {
-    const results = GKEY ? await googleSearch(type, q, offset) : await braveSearch(type, q, offset, lat, lon);
+    const results = GKEY ? await googleSearch(type, q, offset, tf) : await braveSearch(type, q, offset, lat, lon, tf);
     const out = { results };
     cset(ck, out);
     res.json(out);
