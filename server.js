@@ -1,10 +1,10 @@
 // x-search server v2
-// Serves the site and proxies Brave Search (web, images, news, videos) + free autocomplete.
-// Run:  BRAVE_API_KEY=your_key node server.js
+// Serves the site and proxies Google Programmable Search (or Brave) + free autocomplete.
+// Run:  GOOGLE_API_KEY=your_key node server.js   (optional GOOGLE_CX; or BRAVE_API_KEY as fallback)
 const express = require('express');
 const path = require('path');
 const app = express();
-const KEY = process.env.BRAVE_API_KEY || '';
+const BKEY = process.env.BRAVE_API_KEY || '';
 
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
@@ -20,7 +20,7 @@ app.get('/manifest.webmanifest', send('manifest.webmanifest'));
 app.get('/sw.js', (req, res) => { res.set('Service-Worker-Allowed', '/'); res.sendFile(path.join(__dirname, 'sw.js')); });
 app.get('/icon.svg', send('icon.svg'));
 
-// tiny per-IP rate limit (60 req / min) and 5-minute cache
+// tiny per-IP rate limit (60 req / min) and 1-hour cache (saves your free daily quota)
 const hits = new Map();
 app.use('/api', (req, res, next) => {
   const now = Date.now(), k = req.ip, e = hits.get(k);
@@ -30,52 +30,93 @@ app.use('/api', (req, res, next) => {
   next();
 });
 const cache = new Map();
-const cget = k => { const c = cache.get(k); return c && Date.now() - c.t < 300000 ? c.v : null; };
+const cget = (k, ttl = 3600000) => { const c = cache.get(k); return c && Date.now() - c.t < ttl ? c.v : null; };
 const cset = (k, v) => { if (cache.size > 500) cache.clear(); cache.set(k, { t: Date.now(), v }); };
 
+const GKEY = process.env.GOOGLE_API_KEY || '';
+const GCX = process.env.GOOGLE_CX || 'e196c56516c164959';
 const EP = { web: 'web/search', images: 'images/search', news: 'news/search', videos: 'videos/search' };
 const num = v => { v = parseFloat(v); return isFinite(v) ? v : null; };
+const favOf = h => h ? 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(h) + '&sz=64' : '';
 
-function norm(type, x) {
-  const mu = x.meta_url || {};
-  const o = {
-    title: x.title || '', url: x.url || '', desc: x.description || '',
-    thumb: (x.thumbnail && x.thumbnail.src) || '', host: mu.hostname || '', fav: mu.favicon || '', age: x.age || ''
-  };
+// ---------- Google Programmable Search (free: 100 queries/day, 10 results each) ----------
+function gNorm(type, x) {
+  const pm = x.pagemap || {};
+  const th = (pm.cse_thumbnail && pm.cse_thumbnail[0] && pm.cse_thumbnail[0].src) || (pm.cse_image && pm.cse_image[0] && pm.cse_image[0].src) || '';
   if (type === 'images') {
-    o.img = (x.properties && x.properties.url) || o.thumb;
-    o.source = x.source || '';
-    o.w = x.properties && x.properties.width; o.h = x.properties && x.properties.height;
+    const im = x.image || {};
+    return { title: x.title || '', url: im.contextLink || x.link || '', desc: '', thumb: im.thumbnailLink || x.link || '', img: x.link || '',
+      host: x.displayLink || '', fav: favOf(x.displayLink), age: '', source: x.displayLink || '', w: im.width, h: im.height };
   }
+  return { title: x.title || '', url: x.link || '', desc: (x.snippet || '').replace(/\s+/g, ' '), thumb: /^https:/.test(th) ? th : '',
+    host: x.displayLink || '', fav: favOf(x.displayLink), age: '', dur: '' };
+}
+async function googleSearch(type, q, page) {
+  const p = new URLSearchParams({ key: GKEY, cx: GCX, q, num: '10', start: String(page * 10 + 1) });
+  if (type === 'images') p.set('searchType', 'image');
+  if (type === 'videos') p.set('siteSearch', 'youtube.com');
+  if (type === 'news') { p.set('q', q + ' news'); p.set('dateRestrict', 'm1'); p.set('sort', 'date'); }
+  const r = await fetch('https://www.googleapis.com/customsearch/v1?' + p);
+  if (r.status === 429 || r.status === 403) { const e = new Error('quota'); e.code = 'quota'; throw e; }
+  if (!r.ok) throw new Error('upstream_' + r.status);
+  const j = await r.json();
+  return (j.items || []).map(x => gNorm(type, x));
+}
+
+// ---------- Brave (fallback if no Google key) ----------
+function bNorm(type, x) {
+  const mu = x.meta_url || {};
+  const o = { title: x.title || '', url: x.url || '', desc: x.description || '', thumb: (x.thumbnail && x.thumbnail.src) || '', host: mu.hostname || '', fav: mu.favicon || '', age: x.age || '' };
+  if (type === 'images') { o.img = (x.properties && x.properties.url) || o.thumb; o.source = x.source || ''; o.w = x.properties && x.properties.width; o.h = x.properties && x.properties.height; }
   if (type === 'videos') o.dur = (x.video && x.video.duration) || '';
   return o;
 }
+async function braveSearch(type, q, offset, lat, lon) {
+  if (type === 'images' && offset > 0) return [];
+  const p = new URLSearchParams({ q, count: type === 'images' ? '60' : '15', safesearch: 'moderate' });
+  if (type !== 'images') p.set('offset', String(offset));
+  const headers = { Accept: 'application/json', 'X-Subscription-Token': BKEY };
+  if (lat !== null && lon !== null) { headers['X-Loc-Lat'] = String(lat); headers['X-Loc-Long'] = String(lon); }
+  const r = await fetch('https://api.search.brave.com/res/v1/' + EP[type] + '?' + p, { headers });
+  if (r.status === 429) { const e = new Error('quota'); e.code = 'quota'; throw e; }
+  if (!r.ok) throw new Error('upstream_' + r.status);
+  const j = await r.json();
+  return (type === 'web' ? ((j.web && j.web.results) || []) : (j.results || [])).map(x => bNorm(type, x));
+}
 
 app.get('/api/search', async (req, res) => {
-  if (!KEY) return res.status(503).json({ error: 'no_key' });
+  if (!GKEY && !BKEY) return res.status(503).json({ error: 'no_key' });
   const type = EP[req.query.type] ? req.query.type : 'web';
   const q = String(req.query.q || '').trim().slice(0, 300);
   if (!q) return res.json({ results: [] });
   const offset = Math.min(9, Math.max(0, parseInt(req.query.offset) || 0));
   const lat = num(req.query.lat), lon = num(req.query.lon);
-  const ck = [type, q, offset, lat, lon].join('|');
+  const ck = [GKEY ? 'g' : 'b', type, q, offset, lat, lon].join('|');
   const hit = cget(ck);
   if (hit) return res.json(hit);
-
-  const p = new URLSearchParams({ q, count: type === 'images' ? '60' : '15', safesearch: 'moderate' });
-  if (type !== 'images') p.set('offset', String(offset));
-  const headers = { Accept: 'application/json', 'X-Subscription-Token': KEY };
-  if (lat !== null && lon !== null) { headers['X-Loc-Lat'] = String(lat); headers['X-Loc-Long'] = String(lon); }
   try {
-    const r = await fetch('https://api.search.brave.com/res/v1/' + EP[type] + '?' + p, { headers });
-    if (!r.ok) return res.status(502).json({ error: 'upstream_' + r.status });
-    const j = await r.json();
-    const raw = type === 'web' ? ((j.web && j.web.results) || []) : (j.results || []);
-    const out = { results: raw.map(x => norm(type, x)) };
+    const results = GKEY ? await googleSearch(type, q, offset) : await braveSearch(type, q, offset, lat, lon);
+    const out = { results };
     cset(ck, out);
     res.json(out);
   } catch (e) {
+    if (e.code === 'quota') return res.status(429).json({ error: 'quota' });
     res.status(500).json({ error: 'search_failed' });
+  }
+});
+
+// home-page "Top stories" feed: one shared query, cached 3 hours so it costs almost nothing
+app.get('/api/feed', async (req, res) => {
+  if (!GKEY && !BKEY) return res.status(503).json({ error: 'no_key' });
+  const hit = cget('feed', 10800000);
+  if (hit) return res.json(hit);
+  try {
+    const r = GKEY ? await googleSearch('news', 'top news today', 0) : await braveSearch('news', 'top news today', 0, null, null);
+    const out = { results: r.filter(x => x.title && x.url).slice(0, 8) };
+    cset('feed', out);
+    res.json(out);
+  } catch (e) {
+    res.status(e.code === 'quota' ? 429 : 500).json({ error: e.code === 'quota' ? 'quota' : 'feed_failed' });
   }
 });
 
@@ -94,4 +135,4 @@ app.get('/api/suggest', async (req, res) => {
   } catch (e) { res.json({ s: [] }); }
 });
 
-app.listen(process.env.PORT || 3000, () => console.log('x-search running' + (KEY ? '' : ' (no BRAVE_API_KEY set, live results off)')));
+app.listen(process.env.PORT || 3000, () => console.log('x-search running' + ((GKEY || BKEY) ? '' : ' (no GOOGLE_API_KEY set, live results off)')));
