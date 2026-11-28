@@ -1,0 +1,79 @@
+name: Unzip uploaded zip
+
+# Upload a .zip (e.g. x-search-v6.zip) to the repo root from your phone/browser.
+# This workflow unzips it into the repo, deletes the zip, and commits the result.
+# Run manually: Actions > "Unzip uploaded zip" > Run workflow (optionally give a zip path).
+on:
+  workflow_dispatch:
+    inputs:
+      zip_file:
+        description: "Zip path in the repo (leave blank = newest .zip in repo root)"
+        required: false
+        default: ""
+  push:
+    paths:
+      - "*.zip"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: unzip
+  cancel-in-progress: false
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    env:
+      INPUT_ZIP: ${{ inputs.zip_file }}
+      # Set a repo secret PAT_TOKEN (classic PAT with "repo" + "workflow" scopes)
+      # if the zip contains .github/workflows files you want committed.
+      HAS_PAT: ${{ secrets.PAT_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.PAT_TOKEN || github.token }}
+
+      - name: Find the zip
+        id: pick
+        run: |
+          zip="$INPUT_ZIP"
+          if [ -z "$zip" ]; then
+            zip=$(ls -t ./*.zip 2>/dev/null | head -n1 || true)
+          fi
+          if [ -z "$zip" ] || [ ! -f "$zip" ]; then
+            echo "No zip found - nothing to do."
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "Using: $zip"
+          echo "found=true" >> "$GITHUB_OUTPUT"
+          echo "zip=$zip" >> "$GITHUB_OUTPUT"
+
+      - name: Unzip into repo root
+        if: steps.pick.outputs.found == 'true'
+        run: |
+          zip="${{ steps.pick.outputs.zip }}"
+          unzip -l "$zip"
+          if [ "$HAS_PAT" = "true" ]; then
+            unzip -o "$zip" -x "__MACOSX/*" "*.DS_Store"
+          else
+            # The default GITHUB_TOKEN is not allowed to push changes under .github/workflows
+            echo "::warning::PAT_TOKEN secret not set - skipping .github/ from the zip."
+            unzip -o "$zip" -x "__MACOSX/*" "*.DS_Store" ".github/*"
+          fi
+          rm -f "$zip"
+
+      - name: Commit and push
+        if: steps.pick.outputs.found == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "Unzip ${{ steps.pick.outputs.zip }}"
+          git push
+          
