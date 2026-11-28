@@ -1,3 +1,5 @@
+import java.net.URI
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -17,7 +19,7 @@ android {
         versionCode = 1
         versionName = "1.0"
         buildConfigField("String", "SITE_URL", "\"$siteUrl\"")
-        manifestPlaceholders["siteHost"] = java.net.URI(siteUrl).host
+        manifestPlaceholders["siteHost"] = URI(siteUrl).host
     }
 
     buildFeatures {
