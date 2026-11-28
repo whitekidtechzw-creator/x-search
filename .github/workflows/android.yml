@@ -1,0 +1,31 @@
+name: Build Android app
+
+# Builds the x-search APK online, no Android Studio needed.
+# Run it: GitHub > Actions > "Build Android app" > Run workflow. Then download "x-search-apk" from the finished run.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "android/**"
+      - ".github/workflows/android.yml"
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: x-search-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          
