@@ -114,6 +114,20 @@ tr:last-child td{border-bottom:0}
 .vw{position:relative;flex:none}
 .vw em{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.78);color:#fff;font-size:12px;font-style:normal;padding:1px 6px;border-radius:6px}
 .ld{color:var(--mut);padding:10px 0}
+.vrow{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;margin-bottom:22px;max-width:760px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.vc{flex:none;width:210px;scroll-snap-align:start;color:var(--tx);display:block}
+.vc:hover{text-decoration:none}.vc:hover .t{color:var(--ln)}
+.vc .tw{position:relative;width:210px;height:118px;border-radius:12px;background:var(--bg2);overflow:hidden;display:grid;place-items:center;color:var(--mut);font-size:26px;font-weight:700}
+.vc .tw img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vc .tw em{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.78);color:#fff;font-size:12px;font-style:normal;padding:1px 6px;border-radius:6px}
+.vc .tw i{position:absolute;left:8px;bottom:8px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:11px;font-style:normal;display:grid;place-items:center;padding-left:2px}
+.vc .t{font-size:14px;line-height:1.3;margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vc .s{color:var(--mut);font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rel{max-width:760px;margin:0 0 24px}
+.rel .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.rel a{display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--bg2);color:var(--tx);cursor:pointer;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rel a:hover{text-decoration:none;background:var(--bd)}
+.rel a svg{flex:none;color:var(--mut)}
 .note{color:var(--mut);font-size:13px;margin:0 0 22px;max-width:760px}
 .sec{font-size:16px;font-weight:600;margin:0 0 10px;display:flex;justify-content:space-between;align-items:baseline;max-width:760px}
 .strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:22px;max-width:760px;scrollbar-width:thin}
@@ -202,6 +216,7 @@ mark.fm{background:#ffd54a;color:#000;border-radius:3px}mark.fm.cur{background:#
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 18px;border-radius:22px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:200;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
 @media(max-width:760px){
+ .stores{grid-template-columns:1fr 1fr;padding:12px}.stores a{padding:9px 10px}.app .m{flex:1 1 150px}.app .go{flex:1 1 100%;text-align:center}.vc,.vc .tw{width:180px}.vc .tw{height:101px}
  body.r .hd{flex-wrap:wrap;gap:10px}
  body.r #tabs{padding-left:16px}body.r #out{margin-left:0}
  .util{position:static;justify-content:flex-end;padding:10px 16px 0}
@@ -264,6 +279,7 @@ const A=(href,x,c)=>{const a=h('a',c,x);a.href=href;a.target='_blank';a.rel='noo
 const txt=s=>new DOMParser().parseFromString(s||'','text/html').body.textContent;
 const https=u=>/^https:\/\//i.test(u||'')?u:'';
 const store={get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const ytThumb=x=>{const m=/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/.exec((x&&x.url)||'');return m?'https://i.ytimg.com/vi/'+m[1]+'/hqdefault.jpg':''};
 function imgEl(src,cls,alt){const i=h('img',cls);i.src=src;i.loading='lazy';i.referrerPolicy='no-referrer';i.alt=alt||'';i.onerror=()=>i.remove();return i}
 
 /* ---------- engines, bangs, data ---------- */
@@ -283,16 +299,28 @@ const TRY=['whatsapp app download','tiktok apk','champions league table','25 km 
 const AS_OF='28 Nov 2026';
 const UCL=[["Real Madrid",5,0,0],["Paris Saint-Germain",4,1,0],["Como 1907",4,0,1],["FC Barcelona",4,0,1],["Liverpool FC",4,0,1],["Real Betis Seville",4,0,1],["Arsenal FC",3,2,0],["Manchester City",3,1,1],["Sporting CP",3,1,1],["Borussia Dortmund",3,1,1],["Aston Villa",3,0,2],["Inter Milano",3,0,2],["Club Brugge",3,0,2],["Galatasaray Istanbul",3,0,2],["Bayern Munich",2,2,1],["Fenerbahce Istanbul",2,2,1],["VfB Stuttgart",2,1,2],["Atletico Madrid",2,1,2],["Manchester United",2,1,2],["Bodoe/Glimt",2,1,2],["LASK Linz",2,0,3],["FC Porto",2,0,3],["RB Leipzig",2,0,3],["Villarreal CF",2,0,3],["AS Roma",1,2,2],["FC Shakhtar Donetsk",1,1,3],["Viking FK",1,1,3],["SSC Napoli",1,1,3],["Lille OSC",1,1,3],["PSV Eindhoven",1,1,3],["AEK Athens",1,0,4],["Feyenoord Rotterdam",1,0,4],["Sabah Masazir",1,0,4],["Racing Club De Lens",1,0,4],["Slavia Prague",0,1,4],["SK Slovan Bratislava",0,0,5]];
 const APPDB=[
-{k:/fc\s*mobile|ea\s*sports\s*fc|fifa\s*mobile/,n:'EA SPORTS FC™ Mobile Soccer',d:'Electronic Arts · Sports',p:'com.ea.gp.fifamobile',s:['EA SPORTS FC Mobile, official page','https://www.ea.com/games/ea-sports-fc/fc-mobile']},
-{k:/efootball/,n:'eFootball™',d:'KONAMI · Sports',p:'jp.konami.pesam'},
-{k:/whatsapp/,n:'WhatsApp Messenger',d:'WhatsApp LLC · Communication',p:'com.whatsapp',s:['WhatsApp, official download page','https://www.whatsapp.com/download']},
-{k:/tiktok/,n:'TikTok',d:'TikTok Pte. Ltd. · Social',p:'com.zhiliaoapp.musically'},
-{k:/spotify/,n:'Spotify: Music and Podcasts',d:'Spotify AB · Music',p:'com.spotify.music',s:['Spotify, official download page','https://www.spotify.com/download']}
+{k:/fc\s*mobile|ea\s*sports\s*fc|fifa\s*mobile/,n:'EA SPORTS FC™ Mobile Soccer',d:'Electronic Arts · Sports',p:'com.ea.gp.fifamobile',f:'ea.com',s:['EA SPORTS FC Mobile, official page','https://www.ea.com/games/ea-sports-fc/fc-mobile']},
+{k:/efootball/,n:'eFootball™',d:'KONAMI · Sports',p:'jp.konami.pesam',f:'konami.com'},
+{k:/whatsapp/,n:'WhatsApp Messenger',d:'WhatsApp LLC · Communication',p:'com.whatsapp',f:'whatsapp.com',s:['WhatsApp, official download page','https://www.whatsapp.com/download']},
+{k:/whatsapp/,n:'WhatsApp Business',d:'WhatsApp LLC · Business',p:'com.whatsapp.w4b',f:'whatsapp.com'},
+{k:/tiktok/,n:'TikTok',d:'TikTok Pte. Ltd. · Social',p:'com.zhiliaoapp.musically',f:'tiktok.com'},
+{k:/spotify/,n:'Spotify: Music and Podcasts',d:'Spotify AB · Music',p:'com.spotify.music',f:'spotify.com',s:['Spotify, official download page','https://www.spotify.com/download']}
 ];
+APPDB.push(
+{x:1,k:/youtube/,n:'YouTube',d:'Google LLC · Video',p:'com.google.android.youtube',f:'youtube.com'},
+{x:1,k:/instagram/,n:'Instagram',d:'Instagram · Social',p:'com.instagram.android',f:'instagram.com'},
+{x:1,k:/facebook/,n:'Facebook',d:'Meta Platforms · Social',p:'com.facebook.katana',f:'facebook.com'},
+{x:1,k:/messenger/,n:'Messenger',d:'Meta Platforms · Communication',p:'com.facebook.orca',f:'messenger.com'},
+{x:1,k:/telegram/,n:'Telegram',d:'Telegram FZ-LLC · Communication',p:'org.telegram.messenger',f:'telegram.org'},
+{x:1,k:/netflix/,n:'Netflix',d:'Netflix, Inc. · Entertainment',p:'com.netflix.mediaclient',f:'netflix.com'},
+{x:1,k:/snapchat/,n:'Snapchat',d:'Snap Inc. · Social',p:'com.snapchat.android',f:'snapchat.com'},
+{x:1,k:/\bzoom\b/,n:'Zoom Workplace',d:'Zoom · Business',p:'us.zoom.videomeetings',f:'zoom.us'}
+);
 const STORES=[
 ['Google Play','Official · Android','https://play.google.com/store/search?q=%s&c=apps',1],
 ['App Store','Official · iPhone / iPad','https://apps.apple.com/us/search?term=%s',1],
 ['Microsoft Store','Official · Windows','https://apps.microsoft.com/search?query=%s',1],
+['Huawei AppGallery','Official · Huawei phones','https://appgallery.huawei.com/search/%s',1],
 ['F-Droid','Open-source apps · Android','https://search.f-droid.org/?q=%s',1],
 ['APKMirror','Third-party APK archive','https://www.apkmirror.com/?post_type=app_release&searchtype=apk&s=%s',0],
 ['APKPure','Third-party APK site','https://apkpure.com/search?q=%s',0],
@@ -318,12 +346,15 @@ function bmBtn(){$('bm').textContent=st.q&&hasBm({k:'q',t:st.q})?'★':'☆'}
 $('bm').onclick=()=>{if(st.q)toggleBm({k:'q',t:st.q})};
 
 /* ---------- API ---------- */
+const AC=new Map();
 async function api(type,t,offset){
  const loc=store.get('loc',null);
  let u='/api/search?type='+type+'&q='+encodeURIComponent(t)+'&offset='+(offset||0);
  if(loc)u+='&lat='+loc.lat+'&lon='+loc.lon;
+ if(AC.has(u))return AC.get(u);
  const r=await fetch(u);let j={};try{j=await r.json()}catch(e){}
- if(!r.ok)throw j;return j.results||[];
+ if(!r.ok)throw j;
+ const res=j.results||[];if(AC.size>150)AC.clear();AC.set(u,res);return res;
 }
 function fail(box,e,t,cat){
  box.appendChild(launch(t,cat||'all'));
@@ -358,12 +389,13 @@ function standings(){
 /* ---------- apps: stores + websites that offer the download ---------- */
 const APP_INTENT=/\b(app|apps|apk|game|games|download|install|play\s*store|mod|software)\b/i;
 const cleanApp=t=>t.replace(/\b(app|apps|apk|download|downloads|install|free|for|android|ios|iphone|latest|official|mod|the|play\s*store|game|games)\b/gi,' ').replace(/\s+/g,' ').trim()||t;
-function appPanel(t,force,tok){
- const hits=APPDB.filter(a=>a.k.test(t.toLowerCase()));
+function appPanel(t,force,tok,sites){
+ const hits=APPDB.filter(a=>a.k.test(t.toLowerCase())&&(!a.x||APP_INTENT.test(t)));
  if(!hits.length&&!APP_INTENT.test(t)&&!force)return null;
  const name=cleanApp(t),wrap=h('div');
  const d=h('div','pn');d.appendChild(h('h2',null,'Apps & downloads'));
  hits.forEach(a=>{const r=h('div','app'),lg=h('div','lg',a.n.charAt(0));r.appendChild(lg);
+  if(a.f){const im=h('img');im.alt='';im.referrerPolicy='no-referrer';im.onload=()=>{if(im.naturalWidth>32){lg.style.background='#fff';lg.style.fontSize='0';lg.textContent='';lg.appendChild(im)}};im.src='https://www.google.com/s2/favicons?domain='+encodeURIComponent(a.f)+'&sz=128'}
   const m=h('div','m');m.appendChild(h('div','n',a.n));m.appendChild(h('div','d',a.d));
   if(a.s){const s=h('div','d');s.appendChild(A(a.s[1],a.s[0]));m.appendChild(s)}
   r.appendChild(m);r.appendChild(A('https://play.google.com/store/apps/details?id='+a.p,'Get on Google Play','go'));d.appendChild(r)});
@@ -373,9 +405,9 @@ function appPanel(t,force,tok){
  d.appendChild(g);
  d.appendChild(h('div','warn','Tip: use the official stores first. Third-party APK sites can host modified files, so check the publisher and scan anything you download.'));
  wrap.appendChild(d);
- // websites that offer it, found live
+ // websites that offer it, found live (Apps tab only; the All tab already lists web results)
  const box=h('div');wrap.appendChild(box);
- api('web',name+' app download',0).then(r=>{
+ if(sites)api('web',name+' app download',0).then(r=>{
   if(tok!==st.tok||!r.length)return;
   const p=h('div','pn');p.appendChild(h('h2',null,'Websites to get '+name));
   r.slice(0,6).forEach(x=>{if(!https(x.url))return;const row=h('div','app'),lg=h('div','lg',(x.host||'?').charAt(0).toUpperCase());
@@ -403,6 +435,7 @@ function webItem(x){
  e.appendChild(b);if(https(x.thumb))e.appendChild(imgEl(x.thumb,'th'));return e}
 function videoItem(x){
  if(!https(x.url))return null;
+ if(!x.thumb)x.thumb=ytThumb(x);
  const e=webItem(x);if(!e)return null;e.classList.add('v');
  const th=e.querySelector('.th');
  if(th){const w=h('div','vw');th.replaceWith(w);w.appendChild(th);if(x.dur)w.appendChild(h('em',null,x.dur))}
@@ -419,8 +452,8 @@ function lightbox(x){
  $('lb').showModal()}
 
 /* ---------- endless scroll feed (results flow top to bottom under the bar) ---------- */
-function feed(kind,t,box,tok,item,once){
- let page=0,busy=false,done=false;const sent=h('div','ld');box.after(sent);
+function feed(kind,t,box,tok,item,once,box2,split){
+ let page=0,busy=false,done=false,n=0;const sent=h('div','ld');(box2||box).after(sent);
  const io=new IntersectionObserver(es=>{if(es[0].isIntersecting)more()},{rootMargin:'700px'});
  for(let i=0;i<3;i++){const s=h('div','sk');s.style.width=(90-i*18)+'%';box.appendChild(s)}
  async function more(){
@@ -428,24 +461,54 @@ function feed(kind,t,box,tok,item,once){
   try{const r=await api(kind,t,page);if(tok!==st.tok)return;
    if(!page)box.innerHTML='';
    if(!r.length){done=true;io.disconnect();sent.textContent=page?'You reached the end.':'No results found. Try different words.';return}
-   r.forEach(x=>{const e=item(x);if(e)box.appendChild(e)});page++;
+   r.forEach(x=>{const e=item(x);if(e){(box2&&n>=split?box2:box).appendChild(e);n++}});page++;
    if(once||page>9){done=true;io.disconnect();sent.textContent=''}
   }catch(e){if(tok!==st.tok)return;done=true;io.disconnect();box.innerHTML='';sent.remove();fail(box,e,t,st.cat)}
   busy=false}
  io.observe(sent);more()}
+
+/* ---------- Google-style sections inside the All tab ---------- */
+const NEWSY=/\b(news|latest|today|tonight|yesterday|breaking|update|updates|score|scores|result|results|fixture|fixtures|live|headlines|election|vs|transfer|transfers|price|prices|rate|rates|weather)\b/i;
+function mediaCard(x,play){
+ const a=A(x.url,null,'vc'),tw=h('div','tw',(x.host||'?').charAt(0).toUpperCase());
+ const th=https(x.thumb)||ytThumb(x);if(th)tw.appendChild(imgEl(th,null,''));
+ if(x.dur)tw.appendChild(h('em',null,x.dur));if(play)tw.appendChild(h('i',null,'▶'));
+ a.appendChild(tw);a.appendChild(h('div','t',txt(x.title)));a.appendChild(h('div','s',[x.host,x.age].filter(Boolean).join(' · ')));return a}
+function section(title,more,cat,t){
+ const hd=h('div','sec');hd.appendChild(h('span',null,title));
+ if(more){const m=h('a',null,more);m.href='#';m.onclick=e=>{e.preventDefault();st.cat=cat;tabs();render();window.scrollTo(0,0)};hd.appendChild(m)}
+ return hd}
+function videoStrip(t,box,tok){
+ api('videos',t,0).then(r=>{if(tok!==st.tok)return;r=r.filter(x=>https(x.url)).slice(0,10);if(r.length<2)return;
+  const row=h('div','vrow');r.forEach(x=>row.appendChild(mediaCard(x,true)));box.append(section('Videos','More videos →','videos',t),row)})
+ .catch(()=>{if(tok!==st.tok)return;const row=h('div','rel'),g=h('div','g');
+  g.appendChild(A('https://www.youtube.com/results?search_query='+encodeURIComponent(t),'▶  Watch “'+t+'” on YouTube'));row.appendChild(g);box.append(section('Videos'),row)})}
+function newsStrip(t,box,tok){
+ if(!NEWSY.test(t))return;
+ api('news',t,0).then(r=>{if(tok!==st.tok)return;r=r.filter(x=>https(x.url)&&x.title).slice(0,10);if(r.length<2)return;
+  const row=h('div','vrow');r.forEach(x=>row.appendChild(mediaCard(x,false)));box.append(section('Top stories','More news →','news',t),row)}).catch(()=>{})}
+function imageStrip(t,box,tok){
+ api('images',t,0).then(r=>{if(tok!==st.tok)return;r=r.filter(x=>https(x.thumb)).slice(0,14);if(r.length<3)return;
+  const row=h('div','strip');r.forEach(x=>{const i=imgEl(https(x.thumb),null,txt(x.title));i.onclick=()=>lightbox(x);row.appendChild(i)});
+  box.append(section('Images for “'+t+'”','More images →','images',t),row)}).catch(()=>{})}
+function relatedBox(t,box,tok){
+ fetch('/api/suggest?q='+encodeURIComponent(t)).then(r=>r.json()).then(j=>{if(tok!==st.tok)return;
+  const l=(j.s||[]).filter(s=>s.toLowerCase()!==t.toLowerCase()).slice(0,8);if(l.length<2)return;
+  const w=h('div','rel'),g=h('div','g');l.forEach(s=>{const a=h('a');a.innerHTML=SVGm;a.appendChild(h('span',null,s));a.onclick=()=>{q.value=s;go(s)};g.appendChild(a)});
+  w.appendChild(h('div','sec','People also search for'));w.appendChild(g);box.appendChild(w)}).catch(()=>{})}
 
 function render(){
  const t=st.q,cat=st.cat,tok=++st.tok;fclear();out.innerHTML='';
  if(cat==='all'){
   const a=answer(t);if(a)out.appendChild(a);
   if(/\b(ucl|champions\s*league)\b/i.test(t))out.appendChild(standings());
-  const ap=appPanel(t,false,tok);if(ap)out.appendChild(ap);
-  const strip=h('div');out.appendChild(strip);
-  api('images',t,0).then(r=>{if(tok!==st.tok)return;r=r.filter(x=>https(x.thumb)).slice(0,14);if(r.length<3)return;
-   const hd=h('div','sec');hd.appendChild(h('span',null,'Images for “'+t+'”'));const more=h('a',null,'More images →');more.href='#';more.onclick=e=>{e.preventDefault();st.cat='images';tabs();render()};hd.appendChild(more);
-   const row=h('div','strip');r.forEach(x=>{const i=imgEl(https(x.thumb),null,txt(x.title));i.onclick=()=>lightbox(x);row.appendChild(i)});strip.append(hd,row)}).catch(()=>{});
-  const box=h('div');out.appendChild(box);feed('web',t,box,tok,webItem)}
- else if(cat==='apps'){const ap=appPanel(t,true,tok);out.appendChild(ap);const box=h('div');out.appendChild(box);feed('web',cleanApp(t)+' download app',box,tok,webItem)}
+  const ap=appPanel(t,false,tok,false);if(ap)out.appendChild(ap);
+  // like Google: a few web results first, then videos / news / images / related searches, then the rest
+  const box=h('div'),mid=h('div'),box2=h('div'),vb=h('div'),nb=h('div'),ib=h('div'),rb=h('div');
+  mid.append(vb,nb,ib,rb);out.append(box,mid,box2);
+  feed('web',t,box,tok,webItem,false,box2,3);
+  videoStrip(t,vb,tok);newsStrip(t,nb,tok);imageStrip(t,ib,tok);relatedBox(t,rb,tok)}
+ else if(cat==='apps'){const ap=appPanel(t,true,tok,true);out.appendChild(ap);const box=h('div');out.appendChild(box);feed('web',cleanApp(t)+' download app',box,tok,webItem)}
  else if(cat==='images'){const box=h('div','grid');out.appendChild(box);feed('images',t,box,tok,imgItem)}
  else if(cat==='videos'){const box=h('div');out.appendChild(box);feed('videos',t,box,tok,videoItem)}
  else if(cat==='news'){const box=h('div');out.appendChild(box);feed('news',t,box,tok,webItem)}

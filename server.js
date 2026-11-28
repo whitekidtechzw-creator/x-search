@@ -15,6 +15,7 @@ app.use((req, res, next) => {
 
 // Only these files are public (the old express.static exposed server.js itself).
 const send = f => (req, res) => res.sendFile(path.join(__dirname, f));
+app.get('/healthz', (req, res) => res.json({ ok: true, live: !!(GKEY || BKEY) }));
 app.get('/', send('x-search.html'));
 app.get('/manifest.webmanifest', send('manifest.webmanifest'));
 app.get('/sw.js', (req, res) => { res.set('Service-Worker-Allowed', '/'); res.sendFile(path.join(__dirname, 'sw.js')); });
@@ -92,7 +93,8 @@ app.get('/api/search', async (req, res) => {
   const offset = Math.min(9, Math.max(0, parseInt(req.query.offset) || 0));
   const lat = num(req.query.lat), lon = num(req.query.lon);
   const ck = [GKEY ? 'g' : 'b', type, q, offset, lat, lon].join('|');
-  const hit = cget(ck);
+  const ttl = type === 'news' ? 3600000 : 21600000; // news 1h, everything else 6h (saves daily quota)
+  const hit = cget(ck, ttl);
   if (hit) return res.json(hit);
   try {
     const results = GKEY ? await googleSearch(type, q, offset) : await braveSearch(type, q, offset, lat, lon);
