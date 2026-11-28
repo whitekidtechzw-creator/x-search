@@ -20,6 +20,11 @@ app.get('/', send('x-search.html'));
 app.get('/manifest.webmanifest', send('manifest.webmanifest'));
 app.get('/sw.js', (req, res) => { res.set('Service-Worker-Allowed', '/'); res.sendFile(path.join(__dirname, 'sw.js')); });
 app.get('/icon.svg', send('icon.svg'));
+// Lets Android verify the app owns this site's links, so they open straight in the app.
+app.get('/.well-known/assetlinks.json', (req, res) => res.json([{
+  relation: ['delegate_permission/common.handle_all_urls'],
+  target: { namespace: 'android_app', package_name: 'com.whitekid.xsearch', sha256_cert_fingerprints: ['5F:C9:01:A6:5E:B8:8A:1C:D4:09:65:F0:0D:1A:04:35:E4:F4:DA:85:BE:9A:A7:39:1F:3B:F7:82:00:D8:A7:84'] }
+}]));
 
 // ---------- logo proxy: real app icons (Google Play) and site logos, fetched by the server and cached ----------
 // Fixed upstream hosts only, so this can't be used to reach other servers.

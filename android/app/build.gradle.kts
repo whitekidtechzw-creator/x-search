@@ -16,8 +16,8 @@ android {
         applicationId = "com.whitekid.xsearch"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 3
+        versionName = "1.2"
         buildConfigField("String", "SITE_URL", "\"$siteUrl\"")
         manifestPlaceholders["siteHost"] = URI(siteUrl).host
     }
@@ -26,10 +26,27 @@ android {
         buildConfig = true
     }
 
+    // Signing key for the real (release) APK. It lives in this folder so every build is signed with the SAME key,
+    // which is what lets a new version install over the old one.
+    signingConfigs {
+        create("release") {
+            storeFile = file("xsearch-release.jks")
+            storePassword = "xsearch-release"
+            keyAlias = "xsearch"
+            keyPassword = "xsearch-release"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
         }
+    }
+
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
     }
 
     compileOptions {

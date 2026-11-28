@@ -3,6 +3,9 @@ package com.whitekid.xsearch
 import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -26,6 +29,7 @@ import android.widget.ProgressBar
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
@@ -106,6 +110,21 @@ class MainActivity : AppCompatActivity() {
         web.addJavascriptInterface(Bridge(), "XSApp")
         web.webViewClient = Client()
         web.webChromeClient = Chrome()
+
+        // Downloads (PDFs, files) are handed to the phone's download handler
+        web.setDownloadListener { url, _, _, _, _ -> openExternal(Uri.parse(url)) }
+
+        // Long-press a link: open / open in browser / copy / share
+        web.setOnLongClickListener {
+            val r = web.hitTestResult
+            val link = if (r.type == WebView.HitTestResult.SRC_ANCHOR_TYPE || r.type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE) r.extra else null
+            if (link.isNullOrBlank()) {
+                false
+            } else {
+                showLinkMenu(link)
+                true
+            }
+        }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -204,16 +223,43 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun showLinkMenu(link: String) {
+        val scheme = Uri.parse(link).scheme
+        if (scheme != "http" && scheme != "https") return
+        val items = arrayOf("Open", "Open in browser", "Copy link", "Share link")
+        AlertDialog.Builder(this)
+            .setTitle(link.take(80))
+            .setItems(items) { _, which ->
+                if (which == 0) {
+                    web.loadUrl(link)
+                } else if (which == 1) {
+                    openExternal(Uri.parse(link))
+                } else if (which == 2) {
+                    val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    cm.setPrimaryClip(ClipData.newPlainText("link", link))
+                    Toast.makeText(this, "Link copied", Toast.LENGTH_SHORT).show()
+                } else {
+                    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link)
+                    startActivity(Intent.createChooser(send, null))
+                }
+            }
+            .show()
+    }
+
+    // true only while the page on screen is your own x-search site (other sites must not use the app bridge)
+    private fun onSite(): Boolean = Uri.parse(web.url ?: "").host == siteHost
+
     // ---- functions the website can call: window.XSApp.voice() / window.XSApp.share(title, url) ----
     inner class Bridge {
         @JavascriptInterface
         fun voice() {
-            runOnUiThread { startVoice() }
+            runOnUiThread { if (onSite()) startVoice() }
         }
 
         @JavascriptInterface
         fun share(title: String?, url: String?) {
             runOnUiThread {
+                if (!onSite()) return@runOnUiThread
                 val send = Intent(Intent.ACTION_SEND)
                     .setType("text/plain")
                     .putExtra(Intent.EXTRA_TEXT, listOfNotNull(title, url).joinToString("\n"))
@@ -226,7 +272,8 @@ class MainActivity : AppCompatActivity() {
         override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
             val u = request?.url ?: return true
             if (u.scheme == "file") return false
-            if ((u.scheme == "https" || u.scheme == "http") && u.host == siteHost) return false
+            // every web link opens inside the app; only mail / phone / store links go to other apps
+            if (u.scheme == "https" || u.scheme == "http") return false
             openExternal(u)
             return true
         }
@@ -265,7 +312,7 @@ class MainActivity : AppCompatActivity() {
         override fun onGeolocationPermissionsShowPrompt(origin: String?, callback: GeolocationPermissions.Callback?) {
             val o = origin ?: return
             val cb = callback ?: return
-            if (!o.contains(siteHost)) {
+            if (Uri.parse(o).host != siteHost) {
                 cb.invoke(o, false, false)
                 return
             }

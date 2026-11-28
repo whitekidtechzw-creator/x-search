@@ -244,6 +244,20 @@ mark.fm{background:#ffd54a;color:#000;border-radius:3px}mark.fm.cur{background:#
  .res .th{width:84px;height:84px}.res.v .th{width:130px;height:78px}
  .app{flex-wrap:wrap}
 }
+
+/* x-AI assistant */
+.xb{padding:14px 18px;white-space:pre-wrap;word-break:break-word;font-size:16px}
+.xb .btn{margin-top:10px;display:block}
+.xc{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto;margin-bottom:10px}
+.xm{padding:9px 12px;border-radius:14px;max-width:90%;white-space:pre-wrap;word-break:break-word}
+.xm.u{align-self:flex-end;background:var(--ac);color:#fff}
+.xm.a{align-self:flex-start;background:var(--bg2)}
+.xm .btn{margin-top:8px;display:block}
+.xr{display:flex;gap:6px}.xr input{flex:1}
+.xch{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.xch a{cursor:pointer;border:1px solid var(--bd);border-radius:999px;padding:4px 10px;font-size:13px;color:var(--mut)}
+.xch a:hover{background:var(--bg2);text-decoration:none}
+dialog textarea.bk{min-height:90px;font:12px/1.4 ui-monospace,monospace}
 </style>
 </head>
 <body>
@@ -325,7 +339,7 @@ const BANG={g:['google','web'],yt:['','youtube'],w:['','wiki'],gh:['','code'],ma
 const CATS=[['all','All'],['apps','Apps'],['images','Images'],['videos','Videos'],['news','News'],['maps','Maps']];
 const LINKS=[['YouTube','https://www.youtube.com'],['GitHub','https://github.com'],['Wikipedia','https://www.wikipedia.org'],['Reddit','https://www.reddit.com'],['Maps','https://maps.google.com'],['Stack Overflow','https://stackoverflow.com'],['Hacker News','https://news.ycombinator.com']];
 const APPSL=[['Mail','https://mail.google.com'],['Drive','https://drive.google.com'],['Maps','https://maps.google.com'],['YouTube','https://www.youtube.com'],['Calendar','https://calendar.google.com'],['Photos','https://photos.google.com'],['Docs','https://docs.google.com'],['Translate','https://translate.google.com'],['News','https://news.google.com']];
-const TRY=['whatsapp app download','tiktok apk','champions league table','25 km to mi','lion photos','best free vpn app'];
+const TRY=['whatsapp app download','tiktok apk','champions league table','25 km to mi','15% of 240','time in tokyo','lion photos','best free vpn app'];
 
 const AS_OF='28 Nov 2026';
 const UCL=[["Real Madrid",5,0,0],["Paris Saint-Germain",4,1,0],["Como 1907",4,0,1],["FC Barcelona",4,0,1],["Liverpool FC",4,0,1],["Real Betis Seville",4,0,1],["Arsenal FC",3,2,0],["Manchester City",3,1,1],["Sporting CP",3,1,1],["Borussia Dortmund",3,1,1],["Aston Villa",3,0,2],["Inter Milano",3,0,2],["Club Brugge",3,0,2],["Galatasaray Istanbul",3,0,2],["Bayern Munich",2,2,1],["Fenerbahce Istanbul",2,2,1],["VfB Stuttgart",2,1,2],["Atletico Madrid",2,1,2],["Manchester United",2,1,2],["Bodoe/Glimt",2,1,2],["LASK Linz",2,0,3],["FC Porto",2,0,3],["RB Leipzig",2,0,3],["Villarreal CF",2,0,3],["AS Roma",1,2,2],["FC Shakhtar Donetsk",1,1,3],["Viking FK",1,1,3],["SSC Napoli",1,1,3],["Lille OSC",1,1,3],["PSV Eindhoven",1,1,3],["AEK Athens",1,0,4],["Feyenoord Rotterdam",1,0,4],["Sabah Masazir",1,0,4],["Racing Club De Lens",1,0,4],["Slavia Prague",0,1,4],["SK Slovan Bratislava",0,0,5]];
@@ -578,7 +592,7 @@ function relatedBox(t,box,tok){
 function render(){
  const t=st.q,cat=st.cat,tok=++st.tok;fclear();out.innerHTML='';
  if(cat==='all'){
-  const a=answer(t)||timerCard(t);if(a)out.appendChild(a);else{const ex=h('div');out.appendChild(ex);extraAnswers(t,ex,tok)}
+  const a=xaiCard(t)||answer(t)||timerCard(t);if(a)out.appendChild(a);else{const ex=h('div');out.appendChild(ex);extraAnswers(t,ex,tok)}
   if(/\b(ucl|champions\s*league)\b/i.test(t))out.appendChild(standings());
   const ap=appPanel(t,false,tok,false);if(ap)out.appendChild(ap);
   // like Google: a few web results first, then videos / news / images / related searches, then the rest
@@ -599,10 +613,12 @@ function tools(){let tl=$('tools');if(!tl){tl=h('div','tools');tl.id='tools';$('
 function tabs(){const n=$('tabs');n.innerHTML='';tools();CATS.forEach(c=>{const b=h('button','tab'+(st.cat===c[0]?' on':''),c[1]);b.onclick=()=>{st.cat=c[0];tabs();if(st.q){render();window.scrollTo(0,0)}};n.appendChild(b)})}
 function go(text,lucky){
  text=(text||'').trim();if(!text)return;hideSg();q.blur();
+ const am=text.match(/^@ai\b\s*(.*)$/i);if(am){q.value='';xaiChat(am[1].trim());return}
  const m=text.match(/^!(\w+)\s+(.+)/);
  if(m&&BANG[m[1]]){const b=BANG[m[1]];addHist(m[2]);window.open(url(b[1],b[0]||eng(),m[2]),'_blank','noopener');return}
  if(lucky){addHist(text);window.open('https://duckduckgo.com/?q='+encodeURIComponent('\\'+text),'_blank','noopener');return}
  if(isUrl(text)){addHist(text);location.assign(/^https?:\/\//i.test(text)?text:'https://'+text);return}
+ {const it=XAI.intent(text);if(it){st.cat=it.cat;text=it.q}}
  if(text!==st.q)st.tf='';
  addHist(text);st.q=text;q.value=text;document.body.classList.add('r');
  tabs();render();bmBtn();document.title=text+' – x-search';window.scrollTo(0,0);
@@ -690,7 +706,7 @@ function settings(){modal('Settings',b=>{
  ts.onchange=()=>{store.set('theme',ts.value||null);if(ts.value)document.documentElement.setAttribute('data-theme',ts.value);else document.documentElement.removeAttribute('data-theme')};th.appendChild(ts);b.appendChild(th);
  const en=h('div','row2');en.appendChild(h('label',null,'Fallback engine (if live results are off)'));const es=h('select');Object.keys(ENG).forEach(k=>{const op=h('option',null,ENG[k].n);op.value=k;es.appendChild(op)});es.value=eng();es.onchange=()=>store.set('eng',es.value);en.appendChild(es);b.appendChild(en);
  const bt=h('div');bt.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin-top:14px';
- [['Permissions',()=>{gd.close();openPerm()}],['Clear history',()=>{store.set('hist',[]);rec();toast('History cleared')}],['Clear bookmarks',()=>{store.set('bm',[]);bmBtn();toast('Bookmarks cleared')}],['Reset shortcuts',()=>{store.set('tiles',null);tiles();toast('Shortcuts reset')}]].forEach(x=>{const c=h('button','btn',x[0]);c.onclick=x[1];bt.appendChild(c)});b.appendChild(bt)})}
+ [['Permissions',()=>{gd.close();openPerm()}],['Clear history',()=>{store.set('hist',[]);rec();toast('History cleared')}],['Clear bookmarks',()=>{store.set('bm',[]);bmBtn();toast('Bookmarks cleared')}],['Reset shortcuts',()=>{store.set('tiles',null);tiles();toast('Shortcuts reset')}],['Backup & restore',()=>{gd.close();backupModal()}]].forEach(x=>{const c=h('button','btn',x[0]);c.onclick=x[1];bt.appendChild(c)});b.appendChild(bt)})}
 
 /* ---------- find in page ---------- */
 let fm=[],fi=-1;
@@ -729,6 +745,7 @@ function menu(){mnu.innerHTML='';
  mnu.appendChild(mi('🌐','Translate',()=>{closeMenu();translate()}));
  mnu.appendChild(mi('📤','Share',()=>{closeMenu();share()}));
  mnu.appendChild(h('div','sep'));
+ mnu.appendChild(mi('🤖','x-AI assistant',()=>{closeMenu();xaiChat()}));
  mnu.appendChild(mi('🔖','Bookmarks & history',()=>{closeMenu();bmHist(0)}));
  mnu.appendChild(mi('🧰','Toolbox',toolbox,{ch:1}));
  mnu.appendChild(mi('🕶️','Private mode',()=>{priv=!priv;$('pvb').classList.toggle('on',priv);rec();toast(priv?'Private mode on: no history saved':'Private mode off');menu()},{tg:priv}));
@@ -740,7 +757,7 @@ function menu(){mnu.innerHTML='';
 function toolbox(){mnu.innerHTML='';
  mnu.appendChild(mi('←','Back',menu));
  mnu.appendChild(h('div','sep'));
- [['📝','Notes',()=>notesTasks(0)],['✅','Tasks',()=>notesTasks(1)],['🔐','Password generator',()=>{q.value='password';go('password')}],['🕒','Time & date',()=>{q.value='time';go('time')}],['🎲','Roll a dice',()=>{q.value='dice';go('dice')}],['🎙️','Voice search',()=>$('mic').click()]].forEach(x=>mnu.appendChild(mi(x[0],x[1],()=>{closeMenu();x[2]()})))}
+ [['🤖','x-AI assistant',()=>xaiChat()],['📝','Notes',()=>notesTasks(0)],['✅','Tasks',()=>notesTasks(1)],['🔐','Password generator',()=>{q.value='password';go('password')}],['🕒','Time & date',()=>{q.value='time';go('time')}],['🎲','Roll a dice',()=>{q.value='dice';go('dice')}],['🎙️','Voice search',()=>$('mic').click()]].forEach(x=>mnu.appendChild(mi(x[0],x[1],()=>{closeMenu();x[2]()})))}
 $('mn').onclick=ev=>{ev.stopPropagation();if(mnu.classList.contains('on'))closeMenu();else{menu();mnu.classList.add('on')}};
 document.addEventListener('click',e=>{if(!mnu.contains(e.target))closeMenu()});
 
@@ -783,6 +800,255 @@ async function feed2(){const F=$('feed');let c=store.get('feedc',null),items=c&&
   F.appendChild(c)})}
 document.addEventListener('click',()=>document.querySelectorAll('.km.on').forEach(m=>m.classList.remove('on')));
 async function shareUrl(u,t){try{if(window.XSApp&&window.XSApp.share){window.XSApp.share(t||'',u);return}if(navigator.share)await navigator.share({title:t||'',url:u});else{await navigator.clipboard.writeText(u);toast('Link copied')}}catch(e){}}
+
+/* ---------- x-AI: small offline assistant (no API, no network, nothing leaves the phone) ----------
+   It is a rule-and-skill engine, not a large language model: it answers what it has a skill for and
+   says so when it doesn't. Every skill returns {t: text, act?: {label, run}} or null. */
+const XAI=(()=>{
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const num=s=>parseFloat(String(s).replace(/,/g,''));
+const fmt=n=>{if(!isFinite(n))return String(n);const a=Math.abs(n);if(a!==0&&(a>=1e15||a<1e-6))return n.toExponential(6).replace(/\.?0+e/,'e');return String(+n.toFixed(10))};
+
+/* ---- safe math: tokenizer + recursive descent, no eval ---- */
+function calc(src){
+  let s=src.toLowerCase().replace(/×/g,'*').replace(/÷/g,'/').replace(/\bpi\b|π/g,String(Math.PI)).replace(/\bsquare root of\b/g,'sqrt ').replace(/,/g,'');
+  s=s.replace(/(\d+(?:\.\d+)?)\s*%\s*of\s*(\d+(?:\.\d+)?)/g,'($1/100*$2)');
+  s=s.replace(/\bplus\b/g,'+').replace(/\bminus\b/g,'-').replace(/\btimes\b|\bmultiplied by\b/g,'*').replace(/\bdivided by\b|\bover\b/g,'/').replace(/\bto the power of\b|\bpower\b/g,'^').replace(/\bmod\b/g,'%');
+  const tk=[];const re=/\s*(\d+\.?\d*|\.\d+|[a-z]+|[-+*\/^%(),])/y;let m;re.lastIndex=0;let pos=0;
+  while(pos<s.length){re.lastIndex=pos;m=re.exec(s);if(!m){if(/^\s*$/.test(s.slice(pos)))break;return null}tk.push(m[1]);pos=re.lastIndex}
+  if(!tk.length)return null;
+  let i=0;const FN={sqrt:Math.sqrt,sin:x=>Math.sin(x*Math.PI/180),cos:x=>Math.cos(x*Math.PI/180),tan:x=>Math.tan(x*Math.PI/180),log:Math.log10,ln:Math.log,abs:Math.abs,round:Math.round,floor:Math.floor,ceil:Math.ceil,exp:Math.exp,cbrt:Math.cbrt};
+  const bad=()=>{throw 0};
+  function prim(){const t=tk[i++];if(t===undefined)bad();
+    if(t==='(' ){const v=expr();if(tk[i++]!==')')bad();return v}
+    if(t==='-')return -pow();if(t==='+')return pow();
+    if(/^[\d.]/.test(t))return parseFloat(t);
+    if(t==='e')return Math.E;
+    if(FN[t]){let v;if(tk[i]==='('){i++;v=expr();if(tk[i++]!==')')bad()}else v=pow();return FN[t](v)}
+    bad()}
+  function pow(){let b=prim();if(tk[i]==='^'){i++;return Math.pow(b,pow())}return b}
+  function term(){let v=pow();while(tk[i]==='*'||tk[i]==='/'||tk[i]==='%'){const o=tk[i++],r=pow();v=o==='*'?v*r:o==='/'?v/r:v%r}return v}
+  function expr(){let v=term();while(tk[i]==='+'||tk[i]==='-'){const o=tk[i++],r=term();v=o==='+'?v+r:v-r}return v}
+  try{const v=expr();if(i!==tk.length)return null;return isFinite(v)?v:null}catch(e){return null}}
+
+/* ---- units ---- */
+const U={
+ length:{m:1,km:1000,cm:.01,mm:.001,mi:1609.344,ft:.3048,in:.0254,yd:.9144,nmi:1852},
+ mass:{kg:1,g:.001,mg:1e-6,lb:.45359237,oz:.028349523,t:1000,st:6.35029318},
+ volume:{l:1,ml:.001,gal:3.785411784,qt:.946352946,pt:.473176473,cup:.2365882365,floz:.0295735296,tbsp:.01478676478,tsp:.00492892159},
+ speed:{ms:1,kmh:1/3.6,mph:.44704,kn:.514444,fps:.3048},
+ data:{b:1,kb:1e3,mb:1e6,gb:1e9,tb:1e12,kib:1024,mib:1048576,gib:1073741824},
+ time:{s:1,min:60,h:3600,d:86400,wk:604800,yr:31557600},
+ area:{m2:1,km2:1e6,ha:1e4,ft2:.09290304,ac:4046.8564224,mi2:2589988.110336}};
+const AL={meter:'m',meters:'m',metre:'m',metres:'m',kilometer:'km',kilometers:'km',kilometre:'km',kilometres:'km',kms:'km',centimeter:'cm',centimeters:'cm',millimeter:'mm',millimeters:'mm',mile:'mi',miles:'mi',foot:'ft',feet:'ft',inch:'in',inches:'in',yard:'yd',yards:'yd',
+ kilogram:'kg',kilograms:'kg',kgs:'kg',gram:'g',grams:'g',pound:'lb',pounds:'lb',lbs:'lb',ounce:'oz',ounces:'oz',tonne:'t',tonnes:'t',stone:'st',
+ liter:'l',liters:'l',litre:'l',litres:'l',milliliter:'ml',milliliters:'ml',gallon:'gal',gallons:'gal',quart:'qt',pint:'pt',cups:'cup',tablespoon:'tbsp',tablespoons:'tbsp',teaspoon:'tsp',teaspoons:'tsp',
+ 'km/h':'kmh',kph:'kmh','m/s':'ms',knots:'kn',knot:'kn',
+ byte:'b',bytes:'b',kilobytes:'kb',megabytes:'mb',gigabytes:'gb',terabytes:'tb',kilobyte:'kb',megabyte:'mb',gigabyte:'gb',terabyte:'tb',
+ second:'s',seconds:'s',sec:'s',secs:'s',minute:'min',minutes:'min',mins:'min',hour:'h',hours:'h',hr:'h',hrs:'h',day:'d',days:'d',week:'wk',weeks:'wk',year:'yr',years:'yr',
+ hectare:'ha',hectares:'ha',acre:'ac',acres:'ac',sqm:'m2',sqft:'ft2',
+ celsius:'c',fahrenheit:'f',kelvin:'k',degc:'c',degf:'f','°c':'c','°f':'f'};
+const DISP={kmh:'km/h',ms:'m/s',c:'\u00b0C',f:'\u00b0F',k:'K',m2:'m\u00b2',km2:'km\u00b2',ft2:'ft\u00b2',mi2:'mi\u00b2',floz:'fl oz',kn:'knots',yr:'years',wk:'weeks',d:'days',h:'hours',s:'seconds',min:'minutes'};
+const dsp=u=>DISP[u]||u;
+const norm=u=>{u=u.toLowerCase().replace(/\.$/,'');return AL[u]||u};
+function convert(v,a,b){a=norm(a);b=norm(b);
+  const T={c:1,f:1,k:1};
+  if(T[a]&&T[b]){const c=a==='c'?v:a==='f'?(v-32)*5/9:v-273.15;return {v:b==='c'?c:b==='f'?c*9/5+32:c+273.15,a,b}}
+  for(const k in U){if(U[k][a]&&U[k][b])return {v:v*U[k][a]/U[k][b],a,b}}
+  return null}
+
+/* ---- dates & time zones ---- */
+const TZ={harare:'Africa/Harare',zimbabwe:'Africa/Harare',johannesburg:'Africa/Johannesburg','south africa':'Africa/Johannesburg','cape town':'Africa/Johannesburg',lusaka:'Africa/Lusaka',nairobi:'Africa/Nairobi',lagos:'Africa/Lagos',cairo:'Africa/Cairo',accra:'Africa/Accra',london:'Europe/London',paris:'Europe/Paris',berlin:'Europe/Berlin',madrid:'Europe/Madrid',rome:'Europe/Rome',moscow:'Europe/Moscow',istanbul:'Europe/Istanbul',dubai:'Asia/Dubai',mumbai:'Asia/Kolkata',delhi:'Asia/Kolkata',india:'Asia/Kolkata',karachi:'Asia/Karachi',dhaka:'Asia/Dhaka',bangkok:'Asia/Bangkok',singapore:'Asia/Singapore',beijing:'Asia/Shanghai',shanghai:'Asia/Shanghai',china:'Asia/Shanghai','hong kong':'Asia/Hong_Kong',tokyo:'Asia/Tokyo',japan:'Asia/Tokyo',seoul:'Asia/Seoul',sydney:'Australia/Sydney',auckland:'Pacific/Auckland','new york':'America/New_York',toronto:'America/Toronto',chicago:'America/Chicago',denver:'America/Denver','los angeles':'America/Los_Angeles','san francisco':'America/Los_Angeles',mexico:'America/Mexico_City','sao paulo':'America/Sao_Paulo','buenos aires':'America/Argentina/Buenos_Aires',utc:'UTC',gmt:'UTC'};
+const MON=['january','february','march','april','may','june','july','august','september','october','november','december'];
+function parseDate(s,now){s=s.toLowerCase().trim();let m;
+  if(s==='today')return new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  if(s==='tomorrow')return new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+  if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))return new Date(+m[1],+m[2]-1,+m[3]);
+  const mi=n=>MON.findIndex(x=>x.startsWith(n.slice(0,3)));
+  if((m=s.match(/^(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3,9})(?:\s+(\d{4}))?$/))&&mi(m[2])>-1)return fwd(+m[1],mi(m[2]),m[3],now);
+  if((m=s.match(/^([a-z]{3,9})\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?$/))&&mi(m[1])>-1)return fwd(+m[2],mi(m[1]),m[3],now);
+  if(s==='christmas')return fwd(25,11,null,now);
+  if(/^new year('?s)?( day)?$/.test(s))return fwd(1,0,null,now,true);
+  return null}
+function fwd(d,mo,y,now,next){let dt;if(y)dt=new Date(+y,mo,d);else{dt=new Date(now.getFullYear(),mo,d);const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());if(next||dt<t0)if(dt<=t0&&(next||dt<t0))dt=new Date(now.getFullYear()+1,mo,d)}return dt}
+const dayDiff=(a,b)=>Math.round((Date.UTC(b.getFullYear(),b.getMonth(),b.getDate())-Date.UTC(a.getFullYear(),a.getMonth(),a.getDate()))/864e5);
+const dfmt=d=>d.toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+/* ---- text tools ---- */
+const STOP=new Set('a an the and or but if then of to in on at for with from by as is are was were be been being it its this that these those i you he she we they them his her our your my not no so do does did have has had will would can could should may might about into over than also just very more most much such there their what which who whom when where how all any each other some only own same too out up down off again further once here both few'.split(' '));
+function summarize(text,n){
+  const sents=(text.replace(/\s+/g,' ').match(/[^.!?]+[.!?]+(?:\s|$)|[^.!?]+$/g)||[]).map(x=>x.trim()).filter(x=>x.split(' ').length>3);
+  if(sents.length<=n)return sents.join(' ');
+  const f={};sents.forEach(x=>x.toLowerCase().match(/[a-z']{3,}/g)?.forEach(w=>{if(!STOP.has(w))f[w]=(f[w]||0)+1}));
+  const sc=sents.map((x,i)=>{const w=(x.toLowerCase().match(/[a-z']{3,}/g)||[]).filter(w=>!STOP.has(w));let s=w.reduce((a,b)=>a+(f[b]||0),0)/Math.sqrt(w.length||1);if(i===0)s*=1.25;return {i,s}});
+  return sc.sort((a,b)=>b.s-a.s).slice(0,n).sort((a,b)=>a.i-b.i).map(o=>sents[o.i]).join(' ')}
+const b64e=s=>btoa(unescape(encodeURIComponent(s)));
+const b64d=s=>decodeURIComponent(escape(atob(s)));
+
+/* ---- number tools ---- */
+const isPrime=n=>{if(n<2||!Number.isInteger(n))return false;for(let i=2;i*i<=n;i++)if(n%i===0)return false;return true};
+const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
+function roman(n){if(!(n>0&&n<4000))return null;const R=[[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];let s='';R.forEach(([v,c])=>{while(n>=v){s+=c;n-=v}});return s}
+function fromRoman(s){const V={I:1,V:5,X:10,L:50,C:100,D:500,M:1000};let t=0;for(let i=0;i<s.length;i++){const a=V[s[i]],b=V[s[i+1]]||0;t+=a<b?-a:a}return roman(t)===s?t:null}
+
+const JOKES=['Why do programmers prefer dark mode? Because light attracts bugs.','I told my phone I needed space. Now it keeps saying "storage almost full".','Why was the math book sad? It had too many problems.','There are 10 kinds of people: those who understand binary and those who don\u2019t.','A SQL query walks into a bar, sees two tables and asks: "Can I join you?"','Why did the developer go broke? He used up all his cache.','My Wi-Fi and I have a lot in common: we both lose connection when it matters.'];
+const FACTS=['Honey never spoils: edible honey has been found in ancient Egyptian tombs.','Octopuses have three hearts and blue blood.','A day on Venus is longer than its year.','Bananas are berries, but strawberries are not.','Zimbabwe\u2019s Victoria Falls is one of the largest waterfalls in the world by combined width and height.','The first computer bug was a real moth found in a relay in 1947.','Your brain uses roughly 20% of your body\u2019s energy while being about 2% of its weight.'];
+const QUOTES=['"Small steps every day beat big plans someday."','"Done is better than perfect."','"You don\u2019t have to be great to start, but you have to start to be great."','"Discipline is choosing what you want most over what you want now."','"Build something you\u2019d use yourself."'];
+
+const SITES={youtube:'https://www.youtube.com',google:'https://www.google.com',gmail:'https://mail.google.com',whatsapp:'https://web.whatsapp.com',facebook:'https://www.facebook.com',instagram:'https://www.instagram.com',twitter:'https://x.com',x:'https://x.com',tiktok:'https://www.tiktok.com',netflix:'https://www.netflix.com',spotify:'https://open.spotify.com',github:'https://github.com',wikipedia:'https://www.wikipedia.org',reddit:'https://www.reddit.com',linkedin:'https://www.linkedin.com',maps:'https://maps.google.com',drive:'https://drive.google.com',amazon:'https://www.amazon.com',telegram:'https://web.telegram.org'};
+
+
+/* ---- memory search over the user's own notes / tasks / bookmarks / history (TF scoring) ---- */
+const words=s=>(String(s).toLowerCase().match(/[a-z0-9\u00c0-\u024f]{2,}/g)||[]).map(w=>w.replace(/(ing|es|s)$/,'')).filter(w=>w.length>1&&!STOP.has(w));
+function memSearch(query,ctx){
+  const qw=words(query);if(!qw.length)return [];
+  const docs=[];
+  String(ctx.notes()||'').split(/\n+/).forEach(x=>x.trim()&&docs.push({k:'Note',t:x.trim()}));
+  ctx.tasks().forEach(x=>docs.push({k:x.d?'Task (done)':'Task',t:x.t}));
+  ctx.bookmarks().forEach(x=>docs.push({k:'Bookmark',t:x.t||x.u||'',q:x.k==='q'?x.t:null,u:x.u}));
+  ctx.history().forEach(x=>docs.push({k:'History',t:x,q:x}));
+  return docs.map(d=>{const dw=words(d.t);let sc=0;qw.forEach(w=>{if(dw.includes(w))sc+=2;else if(dw.some(x=>x.startsWith(w)||w.startsWith(x)&&x.length>3))sc+=1});return {d,sc}}).filter(o=>o.sc>0).sort((a,b)=>b.sc-a.sc).slice(0,6).map(o=>o.d)}
+
+/* ---- intents for the search box: "images of cats" -> Images tab for "cats" ---- */
+function intent(text){let m;
+  if(m=text.match(/^(?:show me |find |search for )?(?:images?|pictures?|photos?|pics)\s+(?:of|for)\s+(.+)$/i))return {cat:'images',q:m[1].trim()};
+  if(m=text.match(/^(?:show me |find |search for )?videos?\s+(?:of|for|about|on)\s+(.+)$/i))return {cat:'videos',q:m[1].trim()};
+  if(m=text.match(/^(?:latest\s+)?news\s+(?:about|on|for|of)\s+(.+)$/i))return {cat:'news',q:m[1].trim()};
+  if(m=text.match(/^(?:map|maps|directions?)\s+(?:of|to|for)\s+(.+)$/i))return {cat:'maps',q:m[1].trim()};
+  return null}
+
+const HELP='I\u2019m x-AI, a small assistant that runs on your phone with no internet or API. I\u2019m not a chatbot like ChatGPT: I only answer what I have a skill for.\n\n\u2022 Maths: 15% of 240, (2+3)^4, sqrt(81)\n\u2022 Units: 5 km to miles, 100 c to f, 2 gb to mb\n\u2022 Dates: days until christmas, time in tokyo, age 2001-05-04\n\u2022 Notes & tasks: remind me to call mum, note: buy data, show my tasks\n\u2022 Your stuff: find in my notes rent\n\u2022 Text: summarize: <paste text>, uppercase hello, word count ..., base64 encode ...\n\u2022 Numbers: is 97 prime, factorial of 12, gcd of 12 and 18, 2026 to roman, 255 to binary\n\u2022 Everyday: tip 15% on 80, split 120 between 4, roll 2d6, pick pizza or burgers, password 20\n\u2022 Fun: joke, fun fact, quote\n\u2022 Go: open youtube, images of lions, news about football';
+
+function ask(raw,ctx,opt){
+  opt=opt||{};const mut=!!opt.mutate,page=!!opt.page;const now=ctx.now?ctx.now():new Date();
+  let t=String(raw||'').trim();if(!t)return null;
+  const L=t.toLowerCase().replace(/[?!.]+$/,'').trim();let m;
+  const R=(txt,extra)=>Object.assign({t:txt,kind:'skill'},extra||{});
+
+  /* greetings, identity, help */
+  if(!page&&/^(hi|hello|hey|yo|sup|good (morning|afternoon|evening)|howzit)\b/.test(L)&&L.split(' ').length<4){const n=ctx.name?ctx.name():'';return R('Hey'+(n?' '+n:'')+'! I\u2019m x-AI. Type "help" to see what I can do.')}
+  if(!page&&/^(help|what can you do|commands|skills|\?)$/.test(L))return R(HELP);
+  if(!page&&/^(who are you|what are you|are you (an? )?(ai|bot|chatgpt|llm))$/.test(L))return R('I\u2019m x-AI, a small offline assistant built into x-search. I run entirely on your phone: no API, no account, nothing sent anywhere. I\u2019m rule-based, not a large language model, so I\u2019m great at quick tasks and honest when I can\u2019t help.');
+  if(!page&&/^(thanks|thank you|thx|cheers)\b/.test(L))return R('Anytime \ud83d\ude4c');
+
+  /* notes & tasks (change data, so they only run in chat or after a tap) */
+  if(m=t.match(/^(?:remind me to|add (?:a )?task(?: to)?|add to (?:my )?tasks?|todo|to-do|task)\s*[:\-]?\s+(.+)$/i)){const v=m[1].trim();
+    const run=()=>{ctx.addTask(v);return 'Added to your tasks: '+v};
+    return mut?R(run()):R('Add "'+v+'" to your tasks?',{act:{label:'Add task',run}})}
+  if(m=t.match(/^(?:note|take a note|save (?:a )?note|add (?:a )?note|jot down|remember)\s*[:\-]?\s+(.+)$/i)){const v=m[1].trim();
+    const run=()=>{ctx.addNote(v);return 'Saved to your notes: '+v};
+    return mut?R(run()):R('Save "'+v+'" to your notes?',{act:{label:'Save note',run}})}
+  if(!page&&(/^(?:show|list|what are|open)?\s*(?:my )?tasks?(?: list)?$/.test(L)||/^(?:what(?:'s| is) on my (?:to-?do|tasks?)(?: list)?|my to-?do)$/.test(L))){const a=ctx.tasks();
+    return R(a.length?'Your tasks:\n'+a.map(x=>(x.d?'\u2611 ':'\u2610 ')+x.t).join('\n'):'You have no tasks yet. Try: remind me to call mum')}
+  if(!page&&/^(?:show|open|read)?\s*(?:my )?notes?$/.test(L)){const n=String(ctx.notes()||'').trim();return R(n?'Your notes:\n'+n.slice(0,1200):'No notes yet. Try: note: buy airtime')}
+  if(m=t.match(/^(?:find|search|look up|look for)\s+(?:in |through )?my\s+(?:notes?|stuff|data|tasks?|bookmarks?|history)(?:\s+(?:for|about))?\s*(.*)$/i)||t.match(/^my (?:notes?|stuff)\s+(?:about|on|for)\s+(.+)$/i)){
+    const r=memSearch(m[1]||'',ctx);return R(r.length?'Found in your stuff:\n'+r.map(x=>'\u2022 ['+x.k+'] '+x.t.slice(0,140)).join('\n'):'Nothing in your notes, tasks, bookmarks or history matches that.')}
+
+  /* summarize & text tools */
+  if(m=t.match(/^(?:summari[sz]e|tl;?dr|shorten)\s*(?:this)?\s*[:\-]?\s*([\s\S]+)$/i)){const body=m[1].trim();
+    if(body.split(/\s+/).length<25)return R('Paste a longer text after "summarize:" (at least a few sentences) and I\u2019ll pull out the key sentences.');
+    const sm=summarize(body,Math.max(2,Math.min(4,Math.round(body.split(/[.!?]\s/).length/4))));return R('Summary (key sentences):\n'+sm)}
+  if(m=t.match(/^(?:word count|count words|words in|how many words(?: in)?)\s*[:\-]?\s*([\s\S]+)$/i)){const b=m[1].trim();return R(b.split(/\s+/).filter(Boolean).length+' words, '+b.length+' characters')}
+  if(m=t.match(/^(upper ?case|lower ?case|title ?case|reverse|slugify|slug)\s*[:\-]?\s+([\s\S]+)$/i)){const k=m[1].toLowerCase().replace(' ',''),b=m[2];
+    const o=k==='uppercase'?b.toUpperCase():k==='lowercase'?b.toLowerCase():k==='titlecase'?b.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()):k==='reverse'?[...b].reverse().join(''):b.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');return R(o)}
+  if(m=t.match(/^base64\s+(encode|decode)\s*[:\-]?\s+([\s\S]+)$/i)){try{return R(m[1].toLowerCase()==='encode'?b64e(m[2]):b64d(m[2].trim()))}catch(e){return R('That isn\u2019t valid base64.')}}
+
+  /* time & dates */
+  if(/^(what(?:'s| is)? )?(the )?(date|day)( today| is it)?( today)?$/.test(L)||/^(today'?s date|what day is it|what is today|today)$/.test(L))return R(dfmt(now));
+  if(m=L.match(/^(?:what(?:'s| is)? )?(?:the )?(?:current )?time(?: now| right now)?(?: (?:in|at|for) (.+))?$/)||L.match(/^what time is it(?: in (.+))?$/)){
+    if(!m[1])return R(now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' \u00b7 '+dfmt(now));
+    const c=m[1].trim(),z=TZ[c];if(!z)return R('I don\u2019t know the time zone for "'+c+'" offline. Try a big city like London, Tokyo, New York or Dubai.');
+    try{return R(now.toLocaleString([],{timeZone:z,weekday:'short',hour:'2-digit',minute:'2-digit',day:'numeric',month:'short'})+' in '+c.replace(/\b\w/g,x=>x.toUpperCase()))}catch(e){return R('This phone can\u2019t look up that time zone.')}}
+  if(m=L.match(/^(?:how many )?days?\s+(?:until|till|to|left (?:until|till|to))\s+(.+)$/)||L.match(/^how long (?:until|till|to)\s+(.+)$/)){const d=parseDate(m[1],now);if(!d)return R('I couldn\u2019t read that date. Try "days until 25 december" or "days until 2027-01-01".');const n=dayDiff(now,d);return R(n===0?'That\u2019s today!':n>0?n+' day'+(n===1?'':'s')+' until '+dfmt(d):Math.abs(n)+' day'+(n===-1?'':'s')+' ago ('+dfmt(d)+')')}
+  if(m=L.match(/^days between (.+?) and (.+)$/)){const a=parseDate(m[1],now),b=parseDate(m[2],now);if(!a||!b)return R('I couldn\u2019t read those dates. Use formats like 2026-12-25 or 25 december.');return R(Math.abs(dayDiff(a,b))+' days between '+dfmt(a)+' and '+dfmt(b))}
+  if(m=L.match(/^(?:age|how old (?:am i|is (?:someone|a person))?(?: if)? (?:born|born on)?)\s*(?:born )?(?:on )?(.+)$/)){const d=parseDate(m[1],now);if(d&&d<now){let y=now.getFullYear()-d.getFullYear(),mo=now.getMonth()-d.getMonth(),dd=now.getDate()-d.getDate();if(dd<0){mo--;dd+=new Date(now.getFullYear(),now.getMonth(),0).getDate()}if(mo<0){y--;mo+=12}return R(y+' years, '+mo+' months, '+dd+' days old')}}
+
+  /* random & choices */
+  if(m=L.match(/^(?:roll\s+)?(\d{1,2})d(\d{1,3})$/)||L.match(/^roll\s+(\d{1,2})d(\d{1,3})$/)){const n=+m[1],s=+m[2];if(n<1||s<2)return null;const r=[];for(let i=0;i<n;i++)r.push(1+Math.floor(Math.random()*s));return R('\ud83c\udfb2 '+r.join(' + ')+(n>1?' = '+r.reduce((a,b)=>a+b,0):''))}
+  if(/^(roll (a )?(dice|die)|dice)$/.test(L))return R('\ud83c\udfb2 '+(1+Math.floor(Math.random()*6)));
+  if(/^(flip (a )?coin|coin( flip)?|heads or tails)$/.test(L))return R(Math.random()<.5?'Heads':'Tails');
+  if(m=L.match(/^(?:random number|pick a number)(?: (?:between|from))?\s*(-?\d+)\s*(?:and|to|-)\s*(-?\d+)$/)){const a=Math.min(+m[1],+m[2]),b=Math.max(+m[1],+m[2]);return R(String(a+Math.floor(Math.random()*(b-a+1))))}
+  if(m=t.match(/^(?:pick|choose|decide)(?: between| from)?\s+(.+)$/i)){const o=m[1].split(/\s*,\s*|\s+or\s+/i).map(x=>x.trim()).filter(Boolean);if(o.length>1)return R('I pick: '+pick(o))}
+  if(m=L.match(/^(?:generate (?:a )?)?password(?: (?:of )?(?:length )?(\d{1,2}))?$/)){const n=Math.max(6,Math.min(64,+m[1]||16)),cs='abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%&*',a=new Uint32Array(n);(globalThis.crypto||ctx.crypto).getRandomValues(a);let p='';a.forEach(x=>{p+=cs[x%cs.length]});return R(p)}
+
+  /* everyday maths */
+  if(m=L.match(/^tip\s+(\d+(?:\.\d+)?)\s*%?\s+(?:on|of)\s+\$?(\d+(?:\.\d+)?)$/)){const p=+m[1],b=+m[2],tip=b*p/100;return R('Tip: '+fmt(+tip.toFixed(2))+'\nTotal: '+fmt(+(b+tip).toFixed(2)))}
+  if(m=L.match(/^split\s+\$?(\d+(?:\.\d+)?)\s+(?:between|by|among|ways|into)\s+(\d+)(?:\s+people)?$/)){const n=+m[2];if(n<1)return null;return R(fmt(+(+m[1]/n).toFixed(2))+' each')}
+  if(m=L.match(/^what(?:'s| is)?(?: the)? percent(?:age)?(?: is)? (\d+(?:\.\d+)?) of (\d+(?:\.\d+)?)$/)||L.match(/^(\d+(?:\.\d+)?) is what percent(?:age)? of (\d+(?:\.\d+)?)$/)){return R(fmt(+(+m[1]/+m[2]*100).toFixed(4))+'%')}
+  if(m=L.match(/^(increase|decrease|raise|reduce|discount)\s+\$?(\d+(?:\.\d+)?)\s+by\s+(\d+(?:\.\d+)?)\s*%$/)){const b=+m[2],p=+m[3]/100,up=/^(increase|raise)/.test(m[1]);return R(fmt(+(up?b*(1+p):b*(1-p)).toFixed(4)))}
+
+  /* number tools */
+  if(m=L.match(/^is\s+(\d+)\s+(?:a\s+)?prime(?: number)?$/))return R(m[1]+(isPrime(+m[1])?' is prime \u2705':' is not prime'));
+  if(m=L.match(/^(?:factorial of|factorial|(\d+)!)\s*(\d+)?$/)){const n=+(m[1]||m[2]);if(!(n>=0&&n<=200))return R('Pick a number from 0 to 200.');let f=1n;for(let i=2n;i<=BigInt(n);i++)f*=i;return R(n+'! = '+f.toString())}
+  if(m=L.match(/^(?:fibonacci|fib)\s+(\d+)$/)){const n=+m[1];if(n>300)return R('Pick a number up to 300.');let a=0n,b=1n;for(let i=0;i<n;i++){[a,b]=[b,a+b]}return R('Fibonacci #'+n+' = '+a.toString())}
+  if(m=L.match(/^(?:gcd|hcf)(?: of)?\s+(\d+)\s+(?:and|,)?\s*(\d+)$/))return R('GCD = '+gcd(+m[1],+m[2]));
+  if(m=L.match(/^lcm(?: of)?\s+(\d+)\s+(?:and|,)?\s*(\d+)$/)){const a=+m[1],b=+m[2];return R('LCM = '+(a/gcd(a,b)*b))}
+  if(m=L.match(/^(?:roman(?: numeral)?(?: for| of)?\s+(\d+)|(\d+)\s+(?:to|in|as)\s+roman(?: numerals?)?)$/)){const r=roman(+(m[1]||m[2]));return R(r||'Roman numerals cover 1 to 3999.')}
+  if(m=t.match(/^(?:roman\s+)?([IVXLCDM]{1,15})\s+(?:to|in)\s+(?:number|decimal|digits)$/i)){const v=fromRoman(m[1].toUpperCase());return R(v?String(v):'That isn\u2019t a valid roman numeral.')}
+  if(m=L.match(/^(\d+)\s+(?:to|in|as)\s+(binary|hex|hexadecimal|octal)$/)){const n=+m[1],b={binary:2,hex:16,hexadecimal:16,octal:8}[m[2]];return R(n.toString(b).toUpperCase())}
+  if(m=L.match(/^(binary|hex|hexadecimal|octal)\s+([0-9a-f]+)\s+(?:to|in|as)\s+(?:decimal|number)$/)){const b={binary:2,hex:16,hexadecimal:16,octal:8}[m[1]],v=parseInt(m[2],b);return R(isNaN(v)?'That isn\u2019t valid in '+m[1]+'.':String(v))}
+
+  /* unit conversion */
+  if(m=L.match(/^(?:convert\s+)?(-?[\d,]*\.?\d+)\s*([a-z\u00b0\/]+(?:\s?[a-z]+)?)\s+(?:to|in|into|->|as)\s+([a-z\u00b0\/]+)$/)){const v=num(m[1]),r=convert(v,m[2].replace(/\s+/g,''),m[3]);if(r)return R(fmt(+r.v.toFixed(6))+' '+dsp(r.b)+'\n('+fmt(v)+' '+dsp(r.a)+')')}
+
+  /* calculator: only when it really looks like maths */
+  {let e=L.replace(/^(?:what(?:'s| is)|calculate|calc|compute|solve|how much is|evaluate)\s+/,'').replace(/\s*=\s*\??$/,'');
+   if(/\d/.test(e)&&(/[+\-*\/^%()\u00d7\u00f7]|\b(plus|minus|times|divided|over|mod|of|power|sqrt|sin|cos|tan|log|ln|abs|round|floor|ceil|exp|cbrt|square root)\b/.test(e))){const v=calc(e);if(v!==null)return R(fmt(v))}}
+
+  /* fun */
+  if(/^(tell me a )?joke$/.test(L)||/^make me laugh$/.test(L))return R(pick(JOKES));
+  if(/^(tell me )?(a )?(fun )?fact$/.test(L)||/^(fun fact|random fact|did you know)$/.test(L))return R(pick(FACTS));
+  if(/^(quote|motivate me|inspire me|motivation)$/.test(L))return R(pick(QUOTES));
+
+  /* go places */
+  if(m=L.match(/^(?:open|go to|launch|take me to)\s+(.+)$/)){const k=m[1].replace(/^the\s+/,'').replace(/\s*(?:app|site|website)$/,'').trim();if(SITES[k])return R('Opening '+k+'\u2026',{link:{label:'Open '+k,url:SITES[k]}})}
+  const it=page?null:intent(t);if(it)return R('Search '+it.cat+' for "'+it.q+'"',{intent:it});
+  return null}
+
+return {ask,intent,memSearch,calc,convert,summarize,HELP};
+})();
+
+/* ---------- x-AI: offline assistant UI ---------- */
+const XCTX={now:()=>new Date(),name:()=>store.get('name',''),notes:()=>store.get('notes',''),tasks:()=>store.get('tasks',[]),bookmarks:()=>bms(),history:()=>store.get('hist',[]),
+ addTask:v=>{const a=store.get('tasks',[]);a.push({t:v,d:false});store.set('tasks',a)},
+ addNote:v=>{const n=store.get('notes','');store.set('notes',(n?n+'\n':'')+v)}};
+/* a card on the search page for clear, instant answers (maths, units, dates, ...) */
+function xaiCard(t){let r=null;try{r=XAI.ask(t,XCTX,{page:true})}catch(e){}if(!r)return null;
+ const d=h('div','pn'),hd=h('h2',null,'x-AI ');hd.appendChild(h('small',null,'on your phone · no API'));d.appendChild(hd);
+ const b=h('div','xb',r.t);d.appendChild(b);
+ if(r.act){const bt=h('button','btn',r.act.label);bt.onclick=()=>{b.textContent=r.act.run();bt.remove()};b.appendChild(bt)}
+ if(r.link)b.appendChild(A(r.link.url,r.link.label,'btn'));
+ return d}
+const xlog=[];
+function xaiChat(first){modal('x-AI',b=>{
+ const sub=h('div','sub','Runs on your phone. No API, no internet needed.');sub.style.cssText='padding:0;margin:-6px 0 10px;font-size:13px';b.appendChild(sub);
+ const box=h('div','xc'),chips=h('div','xch');b.append(box,chips);
+ const draw=()=>{box.innerHTML='';xlog.forEach(m=>{const d=h('div','xm '+m.who);d.appendChild(document.createTextNode(m.t));
+   if(m.link){const a=A(m.link.url,m.link.label,'btn');d.appendChild(a)}
+   if(m.act){const bt=h('button','btn',m.act.label);bt.onclick=()=>{const o=m.act.run();m.act=null;xlog.push({who:'a',t:o});draw()};d.appendChild(bt)}
+   if(m.intent){const bt=h('button','btn','Search '+m.intent.cat+' for "'+m.intent.q+'"');bt.onclick=()=>{gd.close();st.cat=m.intent.cat;q.value=m.intent.q;go(m.intent.q)};d.appendChild(bt)}
+   if(m.web){const bt=h('button','btn','Search the web for it');bt.onclick=()=>{gd.close();q.value=m.web;go(m.web)};d.appendChild(bt)}
+   box.appendChild(d)});box.scrollTop=box.scrollHeight;chips.style.display=xlog.length?'none':'flex'};
+ ['15% of 240','5 km to miles','time in tokyo','days until christmas','remind me to call mum','summarize: ','joke','help'].forEach(s=>{const a=h('a',null,s);a.onclick=()=>{inp.value=s;inp.focus();if(!/:\s*$/.test(s))send()};chips.appendChild(a)});
+ const row=h('div','xr'),inp=h('input');inp.type='text';inp.placeholder='Ask x-AI…';inp.autocomplete='off';
+ const go2=h('button','btn','Send');row.append(inp,go2);b.appendChild(row);
+ function send(){const v=inp.value.trim();if(!v)return;inp.value='';xlog.push({who:'u',t:v});let r=null;try{r=XAI.ask(v,XCTX,{mutate:true})}catch(e){}
+  if(!r)r={t:'I don\u2019t have an offline skill for that. I\u2019m a small on-device assistant, so I can\u2019t answer open questions without the internet.',web:v};
+  xlog.push({who:'a',t:r.t,link:r.link,act:r.act,intent:r.intent,web:r.web});draw()}
+ go2.onclick=send;inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();send()}};
+ draw();if(first){inp.value=first;send()}else setTimeout(()=>inp.focus(),50)})}
+
+/* backup / restore everything you saved (notes, tasks, bookmarks, history, shortcuts, settings) */
+const BK=['notes','tasks','bm','hist','tiles','name','theme','eng'];
+function backupModal(){modal('Backup & restore',b=>{
+ const o={};BK.forEach(k=>{const v=store.get(k,null);if(v!==null)o[k]=v});
+ b.appendChild(h('div','sub','Copy this text somewhere safe (a note, WhatsApp to yourself).')).style.cssText='padding:0 0 8px';
+ const t1=h('textarea','bk');t1.readOnly=true;t1.value=JSON.stringify(o);b.appendChild(t1);
+ const c=h('button','btn','Copy backup');c.style.margin='8px 0 16px';c.onclick=async()=>{try{await navigator.clipboard.writeText(t1.value);toast('Backup copied')}catch(e){t1.select();toast('Select all and copy')}};b.appendChild(c);
+ b.appendChild(h('div','sub','Restore: paste a backup below.')).style.cssText='padding:0 0 8px';
+ const t2=h('textarea','bk');t2.placeholder='Paste backup here';b.appendChild(t2);
+ const r=h('button','btn','Restore');r.style.marginTop='8px';r.onclick=()=>{let d;try{d=JSON.parse(t2.value)}catch(e){toast('That isn\u2019t a valid backup');return}
+  if(!d||typeof d!=='object'){toast('That isn\u2019t a valid backup');return}let n=0;BK.forEach(k=>{if(k in d){store.set(k,d[k]);n++}});rec();tiles();bmBtn();toast('Restored '+n+' items');gd.close()};b.appendChild(r)})}
 
 /* ---------- wiring ---------- */
 $('f').onsubmit=e=>{e.preventDefault();go(q.value)};
