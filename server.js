@@ -21,6 +21,56 @@ app.get('/manifest.webmanifest', send('manifest.webmanifest'));
 app.get('/sw.js', (req, res) => { res.set('Service-Worker-Allowed', '/'); res.sendFile(path.join(__dirname, 'sw.js')); });
 app.get('/icon.svg', send('icon.svg'));
 
+// ---------- logo proxy: real app icons (Google Play) and site logos, fetched by the server and cached ----------
+// Fixed upstream hosts only, so this can't be used to reach other servers.
+const UA = 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Mobile Safari/537.36';
+const icache = new Map();
+const okDom = d => /^(?=.{3,100}$)([a-z0-9-]+\.)+[a-z]{2,}$/i.test(d);
+const okPkg = p => /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/i.test(p) && p.length < 100;
+async function grab(url, ms = 6000) {
+  const r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(ms), headers: { 'User-Agent': UA, Accept: 'image/*,*/*;q=0.8' } });
+  if (!r.ok) return null;
+  const ct = (r.headers.get('content-type') || '').split(';')[0].trim();
+  if (!/^image\//.test(ct)) return null;
+  const b = Buffer.from(await r.arrayBuffer());
+  return b.length < 150 || b.length > 700000 ? null : { ct, b };
+}
+async function playIcon(p) {
+  try {
+    const r = await fetch('https://play.google.com/store/apps/details?id=' + encodeURIComponent(p) + '&hl=en&gl=US', { signal: AbortSignal.timeout(7000), headers: { 'User-Agent': UA, 'Accept-Language': 'en-US,en;q=0.9' } });
+    if (!r.ok) return null;
+    const html = await r.text();
+    const m = /<meta property="og:image" content="([^"]+)"/.exec(html) || /itemprop="image"[^>]*src="([^"]+)"/.exec(html) || /src="(https:\/\/play-lh\.googleusercontent\.com\/[^"]+)"[^>]*itemprop="image"/.exec(html);
+    if (!m) return null;
+    const u = m[1].replace(/&amp;/g, '&');
+    if (!/^https:\/\/(play-lh|lh3)\.googleusercontent\.com\//.test(u)) return null;
+    return await grab(u.replace(/=[sw]\d.*$/, '') + '=s192');
+  } catch (e) { return null; }
+}
+async function siteIcon(d) {
+  const list = [
+    'https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=' + encodeURIComponent('https://' + d) + '&size=128',
+    'https://icons.duckduckgo.com/ip3/' + d + '.ico',
+    'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(d) + '&sz=128'
+  ];
+  for (const u of list) { try { const g = await grab(u); if (g) return g; } catch (e) {} }
+  return null;
+}
+app.get('/api/icon', async (req, res) => {
+  const d = String(req.query.d || '').toLowerCase().replace(/^www\./, ''), p = String(req.query.p || '');
+  if (!(p && okPkg(p)) && !(d && okDom(d))) return res.status(400).end();
+  const key = (p && okPkg(p) ? 'p:' + p : '') + '|' + (okDom(d) ? d : '');
+  let g = icache.get(key);
+  if (g === undefined) {
+    g = (p && okPkg(p) ? await playIcon(p) : null) || (okDom(d) ? await siteIcon(d) : null) || false;
+    if (icache.size > 400) icache.clear();
+    icache.set(key, g);
+  }
+  if (!g) return res.status(404).end();
+  res.set({ 'Content-Type': g.ct, 'Cache-Control': 'public, max-age=604800' });
+  res.send(g.b);
+});
+
 // tiny per-IP rate limit (60 req / min) and 1-hour cache (saves your free daily quota)
 const hits = new Map();
 app.use('/api', (req, res, next) => {
@@ -114,7 +164,7 @@ app.get('/api/feed', async (req, res) => {
   if (hit) return res.json(hit);
   try {
     const r = GKEY ? await googleSearch('news', 'top news today', 0) : await braveSearch('news', 'top news today', 0, null, null);
-    const out = { results: r.filter(x => x.title && x.url).slice(0, 8) };
+    const out = { results: r.filter(x => x.title && x.url).slice(0, 12) };
     cset('feed', out);
     res.json(out);
   } catch (e) {
