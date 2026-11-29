@@ -151,14 +151,6 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         bstore = BrowserStore(applicationContext)
-        if (android.os.Build.VERSION.SDK_INT >= 24) {
-            android.webkit.ServiceWorkerController.getInstance().setServiceWorkerClient(object : android.webkit.ServiceWorkerClient() {
-                override fun shouldInterceptRequest(request: WebResourceRequest?): WebResourceResponse? {
-                    val r = request ?: return null
-                    return if (r.url.host == siteHost) serveSite(r) else null
-                }
-            })
-        }
         DownloadEngine.init(applicationContext)
 
         bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {

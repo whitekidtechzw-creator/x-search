@@ -734,7 +734,7 @@ function openPerm(){drawPerm();pd.showModal()}
 $('pa').onclick=async()=>{$('pa').textContent='Working…';await askLoc();await askMic();await askInstall();$('pa').textContent='Allow all';await drawPerm();setTimeout(()=>pd.close(),700)};
 $('pn').onclick=()=>pd.close();
 pd.addEventListener('close',()=>store.set('permAsked',true));
-if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+if('serviceWorker' in navigator){if(IS_APP)navigator.serviceWorker.getRegistrations().then(r=>r.forEach(x=>x.unregister())).catch(()=>{});else navigator.serviceWorker.register('/sw.js').catch(()=>{})}
 
 /* ---------- generic dialog ---------- */
 const gd=$('gd');
