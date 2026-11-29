@@ -258,6 +258,8 @@ mark.fm{background:#ffd54a;color:#000;border-radius:3px}mark.fm.cur{background:#
 .xch a{cursor:pointer;border:1px solid var(--bd);border-radius:999px;padding:4px 10px;font-size:13px;color:var(--mut)}
 .xch a:hover{background:var(--bg2);text-decoration:none}
 dialog textarea.bk{min-height:90px;font:12px/1.4 ui-monospace,monospace}
+.kp{display:flex;gap:14px;padding:14px 18px;align-items:flex-start}.kpi{width:96px;height:96px;object-fit:cover;border-radius:12px;flex:none}.kpt{font-size:15px;line-height:1.5}.kpt .go{display:inline-block;margin-top:8px}
+.fh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fh h3{margin-right:auto}.fc{border:1px solid var(--bd);background:none;color:var(--mut);border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer}.fc.on{background:var(--ac);border-color:var(--ac);color:#fff}
 </style>
 </head>
 <body>
@@ -336,7 +338,7 @@ brave:{n:'Brave',web:'https://search.brave.com/search?q=%s',images:'https://sear
 };
 const FIX={maps:'https://www.openstreetmap.org/search?query=%s',youtube:'https://www.youtube.com/results?search_query=%s',wiki:'https://en.wikipedia.org/w/index.php?search=%s',code:'https://github.com/search?q=%s',so:'https://stackoverflow.com/search?q=%s'};
 const BANG={g:['google','web'],yt:['','youtube'],w:['','wiki'],gh:['','code'],maps:['','maps'],so:['','so'],img:['','images'],news:['','news']};
-const CATS=[['all','All'],['apps','Apps'],['images','Images'],['videos','Videos'],['news','News'],['maps','Maps']];
+const CATS=[['all','All'],['apps','Apps'],['images','Images'],['videos','Videos'],['news','News'],['maps','Maps'],['more','More']];
 const LINKS=[['YouTube','https://www.youtube.com'],['GitHub','https://github.com'],['Wikipedia','https://www.wikipedia.org'],['Reddit','https://www.reddit.com'],['Maps','https://maps.google.com'],['Stack Overflow','https://stackoverflow.com'],['Hacker News','https://news.ycombinator.com']];
 const APPSL=[['Mail','https://mail.google.com'],['Drive','https://drive.google.com'],['Maps','https://maps.google.com'],['YouTube','https://www.youtube.com'],['Calendar','https://calendar.google.com'],['Photos','https://photos.google.com'],['Docs','https://docs.google.com'],['Translate','https://translate.google.com'],['News','https://news.google.com']];
 const TRY=['whatsapp app download','tiktok apk','champions league table','25 km to mi','15% of 240','time in tokyo','lion photos','best free vpn app'];
@@ -397,11 +399,26 @@ async function api(type,t,offset){
  let u='/api/search?type='+type+'&q='+encodeURIComponent(t)+'&offset='+(offset||0);
  if(loc)u+='&lat='+loc.lat+'&lon='+loc.lon;
  if(st.tf&&type!=='images')u+='&tf='+st.tf;
- if(AC.has(u))return AC.get(u);
+ if(AC.has(u))return applyRules(type,AC.get(u));
  const r=await fetch(u);let j={};try{j=await r.json()}catch(e){}
  if(!r.ok)throw j;
- const res=j.results||[];if(AC.size>150)AC.clear();AC.set(u,res);return res;
+ const res=j.results||[];if(AC.size>150)AC.clear();AC.set(u,res);return applyRules(type,res);
 }
+
+/* ---------- your own ranking: block sites, boost sites (Google never lets you) ---------- */
+const RU=()=>{const r=store.get('rules',null)||{};return {block:r.block||[],boost:r.boost||[]}};
+const hostKey=x=>String(typeof x==='string'?x:(x.host||host0(x.url)||'')).replace(/^www\./,'').toLowerCase();
+const hostIn=(hh,l)=>l.some(d=>hh===d||hh.endsWith('.'+d));
+function applyRules(type,r){if(!['web','news','videos'].includes(type))return r;const R=RU();if(!R.block.length&&!R.boost.length)return r;
+ const keep=r.filter(x=>!hostIn(hostKey(x),R.block));return [...keep.filter(x=>hostIn(hostKey(x),R.boost)),...keep.filter(x=>!hostIn(hostKey(x),R.boost))]}
+function setRule(host,kind){const R=RU(),k=hostKey(host);R.block=R.block.filter(d=>d!==k);R.boost=R.boost.filter(d=>d!==k);if(kind)R[kind].push(k);store.set('rules',R);AC.clear()}
+function rulesModal(){modal('Site rules',b=>{const R=RU();b.appendChild(h('div','sub','Blocked sites never appear in your results. Boosted sites are moved to the top. Stored only on this device.'));
+ const draw=()=>{list.innerHTML='';const R=RU();[['block','\ud83d\udeab Blocked'],['boost','\u2b06 Boosted']].forEach(([k,lab])=>{list.appendChild(h('div','sec',lab+' ('+R[k].length+')'));
+  R[k].forEach(d=>{const row=h('div','xr');row.style.cssText='align-items:center;padding:4px 0';const n=h('span',null,d);n.style.flex='1';const x=h('button','btn','Remove');x.onclick=()=>{setRule(d,null);draw()};row.append(n,x);list.appendChild(row)})})};
+ const add=h('div','xr'),inp=h('input');inp.placeholder='example.com';inp.autocapitalize='off';const bb=h('button','btn','Block'),bo=h('button','btn','Boost');
+ const put=k=>{const v=inp.value.trim().toLowerCase().replace(/^https?:\/\//,'').replace(/\/.*$/,'');if(!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(v))return toast('Enter a site like example.com');setRule(v,k);inp.value='';draw()};
+ bb.onclick=()=>put('block');bo.onclick=()=>put('boost');add.append(inp,bb,bo);add.style.margin='10px 0';b.appendChild(add);
+ const list=h('div');b.appendChild(list);draw()})}
 function fail(box,e,t,cat){
  box.appendChild(launch(t,cat||'all'));
  box.appendChild(h('div','note',e&&e.error==='no_key'?'Live in-page results switch on when the server runs with GOOGLE_API_KEY. Until then, results open on your chosen engine.':e&&e.error==='quota'?'The free daily search limit has been reached. It resets daily, so here are direct links for now.':'Live results are unavailable right now, so here are direct links instead.'));
@@ -464,6 +481,7 @@ function extraAnswers(t,box,tok){
  const m=t.match(/^(?:what(?:'s| is) the\s+)?(?:weather|forecast)\b(?:\s+(?:in|for|at|near))?\s*(.*)$/i)||t.match(/^(.+?)\s+(?:weather|forecast)$/i);
  if(m){const place=(m[1]||'').replace(/\b(today|now|tomorrow|tonight|this week|near me|here)\b/ig,'').replace(/\?/g,'').trim();weatherCard(place,box,tok).catch(()=>{});return}
  if(/^(?:[\d.,]+\s*)?[a-z]{3}\s*(?:to|in|->|=)\s*[a-z]{3}$/i.test(t)){currencyCard(t,box,tok).catch(()=>{});return}
+ if(googleCards(t,box,tok))return;
  defineCard(t,box,tok).catch(()=>{})}
 
 function standings(){
@@ -521,7 +539,12 @@ function webItem(x){
  u.appendChild(logoImg(x.host||host0(x.url),'',64));
  let path='';try{path=new URL(x.url).pathname.replace(/\/$/,'').slice(0,50)}catch(_){}
  u.appendChild(h('span',null,(x.host||x.url)+(path?' › '+path:'')));
- const bk={k:'l',t:txt(x.title)||x.url,u:x.url},sb=h('button','ic mini',hasBm(bk)?'★':'☆');sb.title='Bookmark';sb.onclick=ev=>{ev.preventDefault();toggleBm(bk,sb)};u.appendChild(sb);b.appendChild(u);
+ const bk={k:'l',t:txt(x.title)||x.url,u:x.url},sb=h('button','ic mini',hasBm(bk)?'★':'☆');sb.title='Bookmark';sb.onclick=ev=>{ev.preventDefault();toggleBm(bk,sb)};u.appendChild(sb);
+ const hk=hostKey(x),mk=(txt0,tip,fn)=>{const k=h('button','ic mini',txt0);k.title=tip;k.onclick=ev=>{ev.preventDefault();fn(k)};u.appendChild(k)};
+ mk('\ud83d\udcdd','Summarize this page',()=>{let c=e.querySelector('.sumc');if(c){c.remove();return}c=h('div','sumc');c.style.cssText='margin:8px 0';b.appendChild(c);summaryCard(x.url,c,st.tok)});
+ mk('\u2b06','Always show '+hk+' first',()=>{setRule(hk,'boost');toast('Boosted '+hk+' (Settings > Site rules)')});
+ mk('\ud83d\udeab','Never show '+hk,()=>{setRule(hk,'block');e.remove();toast('Blocked '+hk+' (Settings > Site rules to undo)')});
+ b.appendChild(u);
  b.appendChild(A(x.url,txt(x.title)||x.url,'ti'));
  const dsc=txt(x.desc);if(dsc||x.age)b.appendChild(h('p',null,(x.age?x.age+' — ':'')+dsc));
  e.appendChild(b);if(https(x.thumb))e.appendChild(imgEl(x.thumb,'th'));return e}
@@ -592,7 +615,11 @@ function relatedBox(t,box,tok){
 function render(){
  const t=st.q,cat=st.cat,tok=++st.tok;fclear();out.innerHTML='';
  if(cat==='all'){
+  const smm=t.match(SUMRE);if(smm){const sb=h('div');out.appendChild(sb);summaryCard(smm[1],sb,tok);return}
+  const cm=t.match(/^(?:council|ai council|ask the council)[:\s]+(.{4,300})$/i);if(cm){if(!aiOn()){out.appendChild(h('div','note','Online AI is off (Settings).'));return}const cb=h('div');out.appendChild(cb);councilCard(cm[1].trim(),cb,tok);return}
   const a=xaiCard(t)||answer(t)||timerCard(t);if(a)out.appendChild(a);else{const ex=h('div');out.appendChild(ex);extraAnswers(t,ex,tok)}
+  const kb=h('div');out.appendChild(kb);if(!a)knowledge(t,kb,tok).catch(()=>{});
+  const ab=h('div');out.appendChild(ab);if(!a)aiCard(t,ab);
   if(/\b(ucl|champions\s*league)\b/i.test(t))out.appendChild(standings());
   const ap=appPanel(t,false,tok,false);if(ap)out.appendChild(ap);
   // like Google: a few web results first, then videos / news / images / related searches, then the rest
@@ -604,7 +631,8 @@ function render(){
  else if(cat==='images'){const box=h('div','grid');out.appendChild(box);feed('images',t,box,tok,imgItem)}
  else if(cat==='videos'){const box=h('div');out.appendChild(box);feed('videos',t,box,tok,videoItem)}
  else if(cat==='news'){const box=h('div');out.appendChild(box);feed('news',t,box,tok,webItem)}
- else out.appendChild(launch(t,cat));
+ else if(cat==='more')out.appendChild(moreTools(t));
+ else{const mb=h('div');out.appendChild(mb);mapCard(t,mb,tok).catch(()=>{});out.appendChild(launch(t,cat))}
 }
 const TF=[['','Any time'],['d','Past 24 hours'],['w','Past week'],['m','Past month'],['y','Past year']];
 function tools(){let tl=$('tools');if(!tl){tl=h('div','tools');tl.id='tools';$('tabs').after(tl)}
@@ -706,7 +734,7 @@ function settings(){modal('Settings',b=>{
  ts.onchange=()=>{store.set('theme',ts.value||null);if(ts.value)document.documentElement.setAttribute('data-theme',ts.value);else document.documentElement.removeAttribute('data-theme')};th.appendChild(ts);b.appendChild(th);
  const en=h('div','row2');en.appendChild(h('label',null,'Fallback engine (if live results are off)'));const es=h('select');Object.keys(ENG).forEach(k=>{const op=h('option',null,ENG[k].n);op.value=k;es.appendChild(op)});es.value=eng();es.onchange=()=>store.set('eng',es.value);en.appendChild(es);b.appendChild(en);
  const bt=h('div');bt.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin-top:14px';
- [['Permissions',()=>{gd.close();openPerm()}],['Clear history',()=>{store.set('hist',[]);rec();toast('History cleared')}],['Clear bookmarks',()=>{store.set('bm',[]);bmBtn();toast('Bookmarks cleared')}],['Reset shortcuts',()=>{store.set('tiles',null);tiles();toast('Shortcuts reset')}],['Backup & restore',()=>{gd.close();backupModal()}]].forEach(x=>{const c=h('button','btn',x[0]);c.onclick=x[1];bt.appendChild(c)});b.appendChild(bt)})}
+ [['Permissions',()=>{gd.close();openPerm()}],['Clear history',()=>{store.set('hist',[]);rec();toast('History cleared')}],['Clear bookmarks',()=>{store.set('bm',[]);bmBtn();toast('Bookmarks cleared')}],['Reset shortcuts',()=>{store.set('tiles',null);tiles();toast('Shortcuts reset')}],['Online AI: '+(aiOn()?'on':'off'),()=>{store.set('aion',!aiOn());toast('Online AI '+(aiOn()?'on':'off'));gd.close()}],['AI Overview (auto): '+(AIOVOn()?'on':'off'),()=>{store.set('aiov',!AIOVOn());toast('AI Overview '+(AIOVOn()?'on: questions get an AI answer automatically':'off'));gd.close()}],['Site rules ('+(RU().block.length+RU().boost.length)+')',()=>{gd.close();rulesModal()}],['Backup & restore',()=>{gd.close();backupModal()}]].forEach(x=>{const c=h('button','btn',x[0]);c.onclick=x[1];bt.appendChild(c)});b.appendChild(bt)})}
 
 /* ---------- find in page ---------- */
 let fm=[],fi=-1;
@@ -762,7 +790,7 @@ $('mn').onclick=ev=>{ev.stopPropagation();if(mnu.classList.contains('on'))closeM
 document.addEventListener('click',e=>{if(!mnu.contains(e.target))closeMenu()});
 
 /* ---------- home: shortcut tiles ---------- */
-const DEF_TILES=[['Google','https://www.google.com'],['Gmail','https://mail.google.com'],['Maps','https://maps.google.com'],['YouTube','https://www.youtube.com'],['WhatsApp','https://www.whatsapp.com'],['AppGallery','https://appgallery.huawei.com'],['GitHub','https://github.com'],['Wikipedia','https://www.wikipedia.org']];
+const DEF_TILES=[['Google','https://www.google.com'],['Gmail','https://mail.google.com'],['Google Maps','https://maps.google.com'],['YouTube','https://www.youtube.com'],['AppGallery','https://appgallery.huawei.com'],['Huawei Cloud','https://cloud.huawei.com'],['Huawei','https://consumer.huawei.com'],['WhatsApp','https://www.whatsapp.com'],['Herald','https://www.herald.co.zw'],['NewsDay','https://www.newsday.co.zw'],['ZimLive','https://www.zimlive.com'],['GitHub','https://github.com'],['Wikipedia','https://www.wikipedia.org']];
 function tileBtn(name,href,onclick,fav){const b=h('button','tile');const ic=h('span','ti2');const l=h('b',null,(name||'?').charAt(0).toUpperCase());ic.appendChild(l);
  if(fav){const i=logoImg(fav,'',128);i.onload=()=>{l.style.visibility='hidden'};ic.appendChild(i)}
  b.append(ic,h('span','l',name));b.onclick=onclick;return b}
@@ -783,10 +811,11 @@ function addTile(){modal('Add shortcut',b=>{
  b.append(n,u,ok);b.appendChild(h('div','ld','Tip: press and hold a shortcut to remove it.'))})}
 
 /* ---------- home: top stories feed ---------- */
-async function feed2(){const F=$('feed');let c=store.get('feedc',null),items=c&&Date.now()-c.t<3600000?c.r:null;
- if(!items){try{const r=await fetch('/api/feed');if(!r.ok)return;const j=await r.json();items=j.results||[];store.set('feedc',{t:Date.now(),r:items})}catch(e){return}}
+async function feed2(){const F=$('feed');F.innerHTML='';const reg=store.get('feedr','zw'),ck='feedc_'+reg;let c=store.get(ck,null),items=c&&Date.now()-c.t<(reg==='zw'?9e5:36e5)?c.r:null,label=c&&c.l;
+ if(!items){try{const r=await fetch('/api/feed?r='+reg);if(!r.ok)return;const j=await r.json();items=j.results||[];label=j.label||'';store.set(ck,{t:Date.now(),r:items,l:label})}catch(e){return}}
  items=items.filter(x=>https(x.url));if(!items.length)return;
- F.appendChild(h('h3',null,'Top stories'));
+ const fh=h('div','fh');fh.appendChild(h('h3',null,label||'Top stories'));
+ [['zw','Zimbabwe'],['world','World']].forEach(([k,n])=>{const b=h('button','fc'+(k===reg?' on':''),n);b.onclick=()=>{store.set('feedr',k);feed2()};fh.appendChild(b)});F.appendChild(fh);
  const hid=store.get('hid',[]);items=items.filter(x=>!hid.includes(x.url));
  items.forEach(x=>{const c=h('div','nw'),b=h('div','b');
   b.appendChild(A(x.url,txt(x.title),'tt'));
@@ -817,7 +846,7 @@ function calc(src){
   const tk=[];const re=/\s*(\d+\.?\d*|\.\d+|[a-z]+|[-+*\/^%(),])/y;let m;re.lastIndex=0;let pos=0;
   while(pos<s.length){re.lastIndex=pos;m=re.exec(s);if(!m){if(/^\s*$/.test(s.slice(pos)))break;return null}tk.push(m[1]);pos=re.lastIndex}
   if(!tk.length)return null;
-  let i=0;const FN={sqrt:Math.sqrt,sin:x=>Math.sin(x*Math.PI/180),cos:x=>Math.cos(x*Math.PI/180),tan:x=>Math.tan(x*Math.PI/180),log:Math.log10,ln:Math.log,abs:Math.abs,round:Math.round,floor:Math.floor,ceil:Math.ceil,exp:Math.exp,cbrt:Math.cbrt};
+  let i=0;const FN={sqrt:Math.sqrt,sin:x=>Math.sin(x*Math.PI/180),cos:x=>Math.cos(x*Math.PI/180),tan:x=>Math.tan(x*Math.PI/180),log:Math.log10,ln:Math.log,abs:Math.abs,round:Math.round,floor:Math.floor,ceil:Math.ceil,exp:Math.exp,cbrt:Math.cbrt,rsin:Math.sin,rcos:Math.cos,rtan:Math.tan};
   const bad=()=>{throw 0};
   function prim(){const t=tk[i++];if(t===undefined)bad();
     if(t==='(' ){const v=expr();if(tk[i++]!==')')bad();return v}
@@ -917,7 +946,7 @@ function intent(text){let m;
   if(m=text.match(/^(?:map|maps|directions?)\s+(?:of|to|for)\s+(.+)$/i))return {cat:'maps',q:m[1].trim()};
   return null}
 
-const HELP='I\u2019m x-AI, a small assistant that runs on your phone with no internet or API. I\u2019m not a chatbot like ChatGPT: I only answer what I have a skill for.\n\n\u2022 Maths: 15% of 240, (2+3)^4, sqrt(81)\n\u2022 Units: 5 km to miles, 100 c to f, 2 gb to mb\n\u2022 Dates: days until christmas, time in tokyo, age 2001-05-04\n\u2022 Notes & tasks: remind me to call mum, note: buy data, show my tasks\n\u2022 Your stuff: find in my notes rent\n\u2022 Text: summarize: <paste text>, uppercase hello, word count ..., base64 encode ...\n\u2022 Numbers: is 97 prime, factorial of 12, gcd of 12 and 18, 2026 to roman, 255 to binary\n\u2022 Everyday: tip 15% on 80, split 120 between 4, roll 2d6, pick pizza or burgers, password 20\n\u2022 Fun: joke, fun fact, quote\n\u2022 Go: open youtube, images of lions, news about football';
+const HELP='I\u2019m x-AI. My quick skills below run on your phone with no internet. Anything else goes to online AI (pick a model at the top of this chat, or type /gemini, /claude, /deepseek, /grok, /aicode, /mathgpt before your question).\n\n\u2022 Maths: 15% of 240, (2+3)^4, sqrt(81)\n\u2022 Units: 5 km to miles, 100 c to f, 2 gb to mb\n\u2022 Dates: days until christmas, time in tokyo, age 2001-05-04\n\u2022 Notes & tasks: remind me to call mum, note: buy data, show my tasks\n\u2022 Your stuff: find in my notes rent\n\u2022 Text: summarize: <paste text>, uppercase hello, word count ..., base64 encode ...\n\u2022 Numbers: is 97 prime, factorial of 12, gcd of 12 and 18, 2026 to roman, 255 to binary\n\u2022 Everyday: tip 15% on 80, split 120 between 4, roll 2d6, pick pizza or burgers, password 20\n\u2022 Fun: joke, fun fact, quote\n\u2022 Go: open youtube, images of lions, news about football';
 
 function ask(raw,ctx,opt){
   opt=opt||{};const mut=!!opt.mutate,page=!!opt.page;const now=ctx.now?ctx.now():new Date();
@@ -928,7 +957,7 @@ function ask(raw,ctx,opt){
   /* greetings, identity, help */
   if(!page&&/^(hi|hello|hey|yo|sup|good (morning|afternoon|evening)|howzit)\b/.test(L)&&L.split(' ').length<4){const n=ctx.name?ctx.name():'';return R('Hey'+(n?' '+n:'')+'! I\u2019m x-AI. Type "help" to see what I can do.')}
   if(!page&&/^(help|what can you do|commands|skills|\?)$/.test(L))return R(HELP);
-  if(!page&&/^(who are you|what are you|are you (an? )?(ai|bot|chatgpt|llm))$/.test(L))return R('I\u2019m x-AI, a small offline assistant built into x-search. I run entirely on your phone: no API, no account, nothing sent anywhere. I\u2019m rule-based, not a large language model, so I\u2019m great at quick tasks and honest when I can\u2019t help.');
+  if(!page&&/^(who are you|what are you|are you (an? )?(ai|bot|chatgpt|llm))$/.test(L))return R('I\u2019m x-AI, a small offline assistant built into x-search. My quick skills run on your phone. For open questions I can ask online AI engines through the x-search server (you can switch that off in Settings), so don\u2019t type secrets into those.');
   if(!page&&/^(thanks|thank you|thx|cheers)\b/.test(L))return R('Anytime \ud83d\ude4c');
 
   /* notes & tasks (change data, so they only run in chat or after a tap) */
@@ -1019,22 +1048,87 @@ function xaiCard(t){let r=null;try{r=XAI.ask(t,XCTX,{page:true})}catch(e){}if(!r
  if(r.act){const bt=h('button','btn',r.act.label);bt.onclick=()=>{b.textContent=r.act.run();bt.remove()};b.appendChild(bt)}
  if(r.link)b.appendChild(A(r.link.url,r.link.label,'btn'));
  return d}
-const xlog=[];
+/* ---------- online AI: the server's /api/ai tries your AI_API_KEY first, then free public engines ---------- */
+const AIMODES=[['auto','Auto'],['ai','AI'],['chatgpt','ChatGPT'],['gemini','Gemini'],['claude','Claude'],['deepseek','DeepSeek'],['grok','Grok'],['llama','LLaMA'],['copilot','Copilot'],['blackbox','Blackbox'],['mistral','Mistral'],['qwen','Qwen'],['aicode','Code'],['mathgpt','Maths'],['aiexplain','Explain'],['aiwrite','Write'],['aisummary','Summarise'],['aigrammar','Fix grammar'],['aitranslate','Translate'],['airecipe','Recipe'],['aiemail','Email'],['aipoem','Poem'],['aistory','Story'],['aiplan','Plan'],['animeai','Anime']];
+const AICHAT=['auto','ai','chatgpt','gemini','claude','deepseek','grok','llama','mistral','qwen','aiexplain','animeai'];
+const aiOn=()=>store.get('aion',true)!==false;
+const _aiw={};window.xsAiDone=(id,j)=>{const f=_aiw[id];if(f){delete _aiw[id];try{f(JSON.parse(j))}catch(e){f({error:'AI failed. Please try again.'})}}};
+function aiNative(cmd,q){return new Promise(res=>{if(!(window.XSApp&&window.XSApp.ai))return res(null);
+ const id=Math.random().toString(36).slice(2);const t=setTimeout(()=>{delete _aiw[id];res({error:'AI took too long. Try again.'})},60000);
+ _aiw[id]=r=>{clearTimeout(t);res(r)};
+ try{window.XSApp.ai(id,cmd,q,store.get('aikey',''),store.get('aibase',''),store.get('aimodel',''))}catch(e){clearTimeout(t);delete _aiw[id];res(null)}})}
+async function aiAsk(cmd,q){
+ let err='';
+ try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);
+  const r=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd,q}),signal:ac.signal});clearTimeout(tm);
+  const j=await r.json().catch(()=>({}));
+  if(r.ok&&j.text)return j;
+  if(r.ok&&j.usage)return {error:'Format: '+j.usage};
+  err=j.error||'';
+  if(r.status===429)return {error:err||'You have reached the hourly AI limit.'}}catch(e){err=''}
+ /* server AI down, busy or asleep: the app has its own copy of the engine */
+ const n=await aiNative(cmd,q);
+ if(n){if(n.text)return n;if(n.usage)return {error:'Format: '+n.usage};return {error:n.error||err||'AI is not available right now.'}}
+ return {error:err||'Couldn\u2019t reach the AI service. Check your connection.'}}
+/* shows AI text safely: plain paragraphs plus ``` code blocks (no innerHTML) */
+function aiBody(text,box){box.innerHTML='';String(text).split(/```/).forEach((part,i)=>{
+ if(i%2){const code=part.replace(/^[a-z0-9+#.-]*\n/i,'').replace(/\n$/,''),pre=h('pre');pre.textContent=code;pre.style.cssText='overflow:auto;padding:10px;border-radius:10px;background:var(--bg2);font-size:13px;margin:8px 0;white-space:pre';box.appendChild(pre)}
+ else if(part.trim()){const d=h('div');d.textContent=part.trim();d.style.whiteSpace='pre-wrap';box.appendChild(d)}})}
+/* on the search page: a button (never automatic) for question-like searches */
+const AIQ=/^(how|why|what|who|whom|when|where|which|can|could|should|would|is|are|do|does|did|explain|compare|difference|tell me|write|summari[sz]e|solve|recipe|ideas?|tips?|steps?|meaning|define)\b/i;
+const AIOVOn=()=>store.get('aiov',false)===true;
+function aiCard(t,box){if(!aiOn()||isUrl(t)||APP_INTENT.test(t)||t.length<8||t.length>300)return;
+ if(!(AIQ.test(t)||/\?\s*$/.test(t)||t.split(/\s+/).length>=7))return;
+ const d=h('div','pn'),hd=h('h2',null,'AI Overview ');hd.appendChild(h('small',null,'online'));d.appendChild(hd);
+ const b=h('div','xb');d.appendChild(b);box.appendChild(d);
+ const tok0=st.tok;
+ const idle=()=>{b.innerHTML='';const bt=h('button','btn','\u2728 Get an AI answer');bt.onclick=()=>show('ai');b.appendChild(bt)};
+ const show=async cmd=>{b.innerHTML='';b.appendChild(h('div','sub','Thinking\u2026'));
+  const r=await aiAsk(cmd,t);if(tok0!==st.tok)return;b.innerHTML='';
+  if(r.error){b.appendChild(h('div',null,r.error));const rb=h('button','btn','Try again');rb.onclick=()=>show(cmd);b.appendChild(rb);return}
+  const body=h('div');aiBody(r.text,body);b.appendChild(body);
+  const f=h('div','sub','via '+r.engine+' \u00b7 AI can make mistakes');f.style.padding='8px 0 0';b.appendChild(f);
+  const row=h('div','xr');row.style.cssText='flex-wrap:wrap;margin-top:8px';
+  const cp=h('button','btn','Copy');cp.onclick=async()=>{try{await navigator.clipboard.writeText(r.text);toast('Copied')}catch(e){toast('Select the text to copy')}};row.appendChild(cp);
+  if(window.XSApp&&window.XSApp.speak){let on=false;const sp=h('button','btn','\ud83d\udd0a Read aloud');sp.onclick=()=>{on=!on;window.XSApp.speak(on?r.text:'');sp.textContent=on?'\u23f9 Stop':'\ud83d\udd0a Read aloud'};row.appendChild(sp)}
+  const ch=h('button','btn','Continue in chat');ch.onclick=()=>{xlog.push({who:'u',t},{who:'a',t:r.text,eng:r.engine});xaiChat()};row.appendChild(ch);const co=h('button','btn','\u2696 Ask the Council');co.onclick=()=>{co.disabled=true;councilCard(t,box,st.tok)};row.appendChild(co);b.appendChild(row);
+  /* compare: ask the same question to another model */
+  const cmpRow=h('div','xr');cmpRow.style.cssText='flex-wrap:wrap;margin-top:8px;align-items:center';cmpRow.appendChild(h('span','sub','Ask another model:'));
+  [['gemini','Gemini'],['chatgpt','ChatGPT'],['claude','Claude'],['deepseek','DeepSeek'],['grok','Grok']].filter(m=>m[0]!==cmd).forEach(m=>{const c=h('button','btn',m[1]);c.onclick=()=>show(m[0]);cmpRow.appendChild(c)});b.appendChild(cmpRow)};
+ if(AIOVOn())show('ai');else idle()}
+const xlog=[];let xmode='auto';
+const XHINT={aitranslate:'french | text to translate',aigrammar:'Paste the text to correct\u2026',aisummary:'Paste the text to summarise\u2026',aicode:'What should I build?',mathgpt:'A maths problem\u2026'};
 function xaiChat(first){modal('x-AI',b=>{
- const sub=h('div','sub','Runs on your phone. No API, no internet needed.');sub.style.cssText='padding:0;margin:-6px 0 10px;font-size:13px';b.appendChild(sub);
+ const sub=h('div','sub',aiOn()?'Quick tasks run on your phone. Other questions go to online AI.':'Online AI is off (Settings). Quick tasks still work.');sub.style.cssText='padding:0;margin:-6px 0 10px;font-size:13px';b.appendChild(sub);
+ const bar=h('div','xr');bar.style.marginBottom='8px';const sel=h('select');sel.style.cssText='flex:1;padding:8px;border-radius:10px;border:1px solid var(--bd);background:var(--bg2);color:inherit';
+ AIMODES.forEach(([k,n])=>{const o=h('option',null,n);o.value=k;if(k===xmode)o.selected=true;sel.appendChild(o)});
+ const clr=h('button','btn','Clear');bar.append(sel,clr);b.appendChild(bar);
  const box=h('div','xc'),chips=h('div','xch');b.append(box,chips);
- const draw=()=>{box.innerHTML='';xlog.forEach(m=>{const d=h('div','xm '+m.who);d.appendChild(document.createTextNode(m.t));
-   if(m.link){const a=A(m.link.url,m.link.label,'btn');d.appendChild(a)}
+ const draw=()=>{box.innerHTML='';xlog.forEach(m=>{const d=h('div','xm '+m.who);
+   if(m.who==='a'&&m.eng){const bx=h('div');aiBody(m.t,bx);d.appendChild(bx);const f=h('div','sub','via '+m.eng);f.style.cssText='padding:4px 0 0;font-size:11px';d.appendChild(f);
+     const cp=h('button','btn','Copy');cp.onclick=async()=>{try{await navigator.clipboard.writeText(m.t);toast('Copied')}catch(e){toast('Select the text to copy')}};d.appendChild(cp)}
+   else d.appendChild(document.createTextNode(m.t));
+   if(m.link)d.appendChild(A(m.link.url,m.link.label,'btn'));
    if(m.act){const bt=h('button','btn',m.act.label);bt.onclick=()=>{const o=m.act.run();m.act=null;xlog.push({who:'a',t:o});draw()};d.appendChild(bt)}
    if(m.intent){const bt=h('button','btn','Search '+m.intent.cat+' for "'+m.intent.q+'"');bt.onclick=()=>{gd.close();st.cat=m.intent.cat;q.value=m.intent.q;go(m.intent.q)};d.appendChild(bt)}
    if(m.web){const bt=h('button','btn','Search the web for it');bt.onclick=()=>{gd.close();q.value=m.web;go(m.web)};d.appendChild(bt)}
    box.appendChild(d)});box.scrollTop=box.scrollHeight;chips.style.display=xlog.length?'none':'flex'};
- ['15% of 240','5 km to miles','time in tokyo','days until christmas','remind me to call mum','summarize: ','joke','help'].forEach(s=>{const a=h('a',null,s);a.onclick=()=>{inp.value=s;inp.focus();if(!/:\s*$/.test(s))send()};chips.appendChild(a)});
- const row=h('div','xr'),inp=h('input');inp.type='text';inp.placeholder='Ask x-AI…';inp.autocomplete='off';
+ ['15% of 240','5 km to miles','time in tokyo','remind me to call mum','explain how a VPN works','write a short email asking for leave','/aicode a javascript debounce function','help'].forEach(s=>{const a=h('a',null,s);a.onclick=()=>{inp.value=s;inp.focus();send()};chips.appendChild(a)});
+ const row=h('div','xr'),inp=h('input');inp.type='text';inp.autocomplete='off';const hint=()=>XHINT[xmode]||'Ask x-AI\u2026';inp.placeholder=hint();
  const go2=h('button','btn','Send');row.append(inp,go2);b.appendChild(row);
- function send(){const v=inp.value.trim();if(!v)return;inp.value='';xlog.push({who:'u',t:v});let r=null;try{r=XAI.ask(v,XCTX,{mutate:true})}catch(e){}
-  if(!r)r={t:'I don\u2019t have an offline skill for that. I\u2019m a small on-device assistant, so I can\u2019t answer open questions without the internet.',web:v};
-  xlog.push({who:'a',t:r.t,link:r.link,act:r.act,intent:r.intent,web:r.web});draw()}
+ sel.onchange=()=>{xmode=sel.value;inp.placeholder=hint()};clr.onclick=()=>{xlog.length=0;draw()};
+ async function send(){const v0=inp.value.trim();if(!v0)return;inp.value='';
+  let mode=xmode,v=v0,m;
+  if(m=v0.match(/^\/(\w+)\s+([\s\S]+)$/)){const c=m[1].toLowerCase();if(c!=='auto'&&AIMODES.some(x=>x[0]===c)){mode=c;v=m[2]}}
+  xlog.push({who:'u',t:v0});
+  let r=null;if(mode==='auto'){try{r=XAI.ask(v,XCTX,{mutate:true})}catch(e){}}
+  if(r){xlog.push({who:'a',t:r.t,link:r.link,act:r.act,intent:r.intent});draw();return}
+  if(!aiOn()){xlog.push({who:'a',t:'I don\u2019t have an offline skill for that, and online AI is switched off in Settings.',web:v});draw();return}
+  const ph={who:'a',t:'Thinking\u2026'};xlog.push(ph);draw();
+  let q2=v;if(AICHAT.includes(mode)){const pre=xlog.slice(0,-2).filter(x=>x.t&&!x.web).slice(-6).map(x=>(x.who==='u'?'User: ':'Assistant: ')+x.t.slice(0,260)).join('\n').slice(-900);if(pre)q2='Conversation so far:\n'+pre+'\n\nUser: '+v}
+  const j=await aiAsk(mode==='auto'?'ai':mode,q2);
+  if(j.error){ph.t=j.error;ph.web=v}else{ph.t=j.text;ph.eng=j.engine}
+  draw()}
  go2.onclick=send;inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();send()}};
  draw();if(first){inp.value=first;send()}else setTimeout(()=>inp.focus(),50)})}
 
@@ -1049,6 +1143,207 @@ function backupModal(){modal('Backup & restore',b=>{
  const t2=h('textarea','bk');t2.placeholder='Paste backup here';b.appendChild(t2);
  const r=h('button','btn','Restore');r.style.marginTop='8px';r.onclick=()=>{let d;try{d=JSON.parse(t2.value)}catch(e){toast('That isn\u2019t a valid backup');return}
   if(!d||typeof d!=='object'){toast('That isn\u2019t a valid backup');return}let n=0;BK.forEach(k=>{if(k in d){store.set(k,d[k]);n++}});rec();tiles();bmBtn();toast('Restored '+n+' items');gd.close()};b.appendChild(r)})}
+
+
+/* ---------- Google-style cards: knowledge panel, translate, graph, map, more tools ---------- */
+const KCACHE=new Map();
+const KSKIP=/^(how|why|when|which|can|do|does|did|is|are|will|should|best|top|cheap|buy|free|near|my)\b|\b(near me|download|apk|app|apps|vs|versus|review|reviews|price|prices|how to|tutorial|lyrics|login|sign in|signin|install|score|scores|news|weather|torrent|mod)\b/i;
+async function knowledge(t,box,tok){
+ let s=t.trim().replace(/[?!.]+$/,'');
+ s=s.replace(/^(?:who (?:is|was|are)|what (?:is|are|was)|tell me about|about|history of)\s+(?:an?\s+|the\s+)?/i,'').trim();
+ if(s.length<3||s.split(/\s+/).length>5||isUrl(s)||KSKIP.test(s)||APP_INTENT.test(s)||/\d{4,}/.test(s))return;
+ if(/[=+*\/^]/.test(s)||/^(graph|plot|draw|chart|translate|stop ?watch|colou?r|moon)\b/i.test(s)||parseTranslate(t)||/^#[0-9a-f]{6}$/i.test(s))return;
+ const norm=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]+/g,' ').split(/\s+/).filter(Boolean);
+ let d=KCACHE.get(s.toLowerCase());
+ if(d===undefined){
+  d=null;
+  const o=await jget('https://en.wikipedia.org/w/api.php?action=opensearch&search='+encodeURIComponent(s)+'&limit=1&namespace=0&format=json&origin=*');
+  const title=o&&o[1]&&o[1][0];
+  if(title){const sw=norm(s),tw=norm(title);
+   if(sw.length&&sw.every(w=>tw.includes(w))&&tw.length<=sw.length+3){
+    const r=await jget('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(title.replace(/ /g,'_')));
+    if(r&&r.type==='standard'&&r.extract)d=r}}
+  KCACHE.set(s.toLowerCase(),d)}
+ if(!d||tok!==st.tok)return;
+ let ex=d.extract;if(ex.length>520){const c=ex.slice(0,520),i=Math.max(c.lastIndexOf('. '),c.lastIndexOf('; '));ex=(i>200?c.slice(0,i+1):c.replace(/\s+\S*$/,'')+'…')}
+ const p=h('div','pn'),hd=h('h2',null,d.title+' ');if(d.description)hd.appendChild(h('small',null,d.description));p.appendChild(hd);
+ const b=h('div','kp');if(d.thumbnail&&d.thumbnail.source&&https(d.thumbnail.source))b.appendChild(imgEl(d.thumbnail.source,'kpi',d.title));
+ const tx=h('div','kpt');tx.appendChild(h('div',null,ex));
+ const u=(d.content_urls&&d.content_urls.desktop&&d.content_urls.desktop.page)||'';if(https(u))tx.appendChild(A(u,'Wikipedia →','go'));
+ b.appendChild(tx);p.appendChild(b);box.appendChild(p)}
+
+/* translate: "translate good morning to french", "thank you in shona", "how do you say water in spanish" */
+const LANGS={english:'en',french:'fr',spanish:'es',german:'de',italian:'it',portuguese:'pt',shona:'sn',swahili:'sw',zulu:'zu',xhosa:'xh',afrikaans:'af',arabic:'ar',chinese:'zh-CN',japanese:'ja',korean:'ko',hindi:'hi',russian:'ru',turkish:'tr',dutch:'nl',polish:'pl',greek:'el',swedish:'sv',indonesian:'id',vietnamese:'vi',thai:'th',hebrew:'he',urdu:'ur',bengali:'bn'};
+function parseTranslate(t){const L=Object.keys(LANGS).join('|');let m;
+ if(m=t.match(new RegExp('^translate\\s+(.+?)\\s+(?:to|into|in)\\s+('+L+')$','i')))return [m[1],m[2]];
+ if(m=t.match(new RegExp('^how (?:do you|to|do i) say\\s+(.+?)\\s+in\\s+('+L+')$','i')))return [m[1],m[2]];
+ if(m=t.match(new RegExp('^(.+?)\\s+in\\s+('+L+')$','i'))){if(m[1].split(/\s+/).length<=8&&!/\d/.test(m[1])&&!/^(weather|time|news|best|how|what|who|where|when|why)\b/i.test(m[1]))return [m[1],m[2]]}
+ return null}
+async function translateCard(src,lang,box,tok){
+ const code=LANGS[lang.toLowerCase()];
+ const j=await jget('https://api.mymemory.translated.net/get?q='+encodeURIComponent(src.slice(0,400))+'&langpair=en|'+code);
+ const out=j&&j.responseData&&j.responseData.translatedText;if(!out||/MYMEMORY WARNING/i.test(out)||tok!==st.tok)return;
+ const d=h('div','pn');d.appendChild(h('div','big',out));d.appendChild(h('div','sub','English → '+lang.charAt(0).toUpperCase()+lang.slice(1).toLowerCase()+' · "'+src+'"'));
+ const lk=h('div');lk.style.cssText='padding:0 18px 14px';lk.appendChild(A('https://translate.google.com/?sl=en&tl='+code+'&text='+encodeURIComponent(src)+'&op=translate','Open in Google Translate','go'));d.appendChild(lk);box.appendChild(d)}
+
+/* graphs: "graph x^2", "plot sin(x) from -6 to 6", "y = 2x + 1" */
+function graphCard(expr){
+ let e=expr.trim(),lo=-10,hi=10,m;
+ if(m=e.match(/^(.*?)\s+from\s+(-?\d+(?:\.\d+)?)\s+to\s+(-?\d+(?:\.\d+)?)$/i)){e=m[1];lo=+m[2];hi=+m[3];if(!(hi>lo))return null}
+ e=e.replace(/^y\s*=\s*/i,'').replace(/(\d|\))\s*(?=x)/gi,'$1*').replace(/x\s*(?=\()/gi,'x*').replace(/\b(sin|cos|tan)\b/gi,'r$1');
+ const ev=x=>XAI.calc(e.replace(/\bx\b/gi,'('+x.toFixed(6)+')'));
+ if(ev(1)===null&&ev(2)===null&&ev(.5)===null)return null;
+ const N=320,pts=[];for(let i=0;i<=N;i++){const x=lo+(hi-lo)*i/N;pts.push([x,ev(x)])}
+ const ys=pts.map(p=>p[1]).filter(v=>v!==null&&isFinite(v)).sort((a,b)=>a-b);if(ys.length<10)return null;
+ let y0=ys[Math.floor(ys.length*.02)],y1=ys[Math.ceil(ys.length*.98)-1];if(y1-y0<1e-9){y0-=1;y1+=1}const pad=(y1-y0)*.1;y0-=pad;y1+=pad;
+ const d=h('div','pn'),hd=h('h2',null,'Graph ');hd.appendChild(h('small',null,'y = '+e.replace(/\br(sin|cos|tan)/g,'$1')));d.appendChild(hd);
+ const c=h('canvas');c.width=640;c.height=300;c.style.cssText='width:100%;height:auto;display:block';d.appendChild(c);
+ const g=c.getContext&&c.getContext('2d');if(!g)return d;
+ const cs=getComputedStyle(document.documentElement),col=n=>(cs.getPropertyValue(n)||'').trim(),W=640,H=300;
+ const X=x=>(x-lo)/(hi-lo)*W,Y=y=>H-(y-y0)/(y1-y0)*H;
+ g.clearRect(0,0,W,H);g.lineWidth=1;g.strokeStyle=col('--bd')||'#ccc';
+ for(let i=0;i<=10;i++){g.beginPath();g.moveTo(W*i/10,0);g.lineTo(W*i/10,H);g.stroke();g.beginPath();g.moveTo(0,H*i/10);g.lineTo(W,H*i/10);g.stroke()}
+ g.strokeStyle=col('--mut')||'#888';g.lineWidth=1.5;if(y0<0&&y1>0){g.beginPath();g.moveTo(0,Y(0));g.lineTo(W,Y(0));g.stroke()}if(lo<0&&hi>0){g.beginPath();g.moveTo(X(0),0);g.lineTo(X(0),H);g.stroke()}
+ g.fillStyle=col('--mut')||'#888';g.font='12px sans-serif';g.fillText(String(+lo.toFixed(2)),4,H-4);g.fillText(String(+hi.toFixed(2)),W-30,H-4);g.fillText(String(+y1.toFixed(2)),4,12);g.fillText(String(+y0.toFixed(2)),4,H-18);
+ g.strokeStyle=col('--ac')||'#2f5bea';g.lineWidth=2.5;g.beginPath();let pen=false,py=0;
+ pts.forEach(([x,y])=>{if(y===null||!isFinite(y)){pen=false;return}if(pen&&Math.abs(y-py)>(y1-y0)*1.5)pen=false;if(!pen){g.moveTo(X(x),Y(y));pen=true}else g.lineTo(X(x),Y(y));py=y});g.stroke();
+ return d}
+
+/* map: free OpenStreetMap embed, place found with Nominatim */
+async function mapCard(t,box,tok){
+ const place=t.replace(/^(?:map|maps|directions?)\s+(?:of|to|for)\s+/i,'').trim();if(!place)return;
+ const j=await jget('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(place));
+ const r=Array.isArray(j)&&j[0];if(!r||!r.boundingbox||tok!==st.tok)return;
+ const b=r.boundingbox.map(Number),lat=(+r.lat).toFixed(5),lon=(+r.lon).toFixed(5);if(b.some(isNaN))return;
+ const d=h('div','pn'),hd=h('h2',null,(r.display_name||place).split(',').slice(0,2).join(',')+' ');hd.appendChild(h('small',null,'OpenStreetMap'));d.appendChild(hd);
+ const f=h('iframe');f.src='https://www.openstreetmap.org/export/embed.html?bbox='+[b[2],b[0],b[3],b[1]].map(v=>v.toFixed(5)).join('%2C')+'&layer=mapnik&marker='+lat+'%2C'+lon;
+ f.style.cssText='width:100%;height:300px;border:0;display:block';f.loading='lazy';f.setAttribute('title','Map');d.appendChild(f);
+ const lk=h('div');lk.style.cssText='padding:10px 18px;display:flex;gap:14px;flex-wrap:wrap';
+ lk.appendChild(A('https://www.google.com/maps/dir/?api=1&destination='+lat+','+lon,'Directions','go'));lk.appendChild(A('https://www.openstreetmap.org/?mlat='+lat+'&mlon='+lon+'#map=15/'+lat+'/'+lon,'Open map','go'));d.appendChild(lk);box.appendChild(d)}
+
+/* the "More" tab: one tap into other search tools (Scholar, Shopping, Flights, Trends, ...) */
+function moreTools(t){
+ const e=encodeURIComponent(t);
+ const G=[['Google Scholar','https://scholar.google.com/scholar?q='+e],['Google Books','https://www.google.com/search?tbm=bks&q='+e],['Google Shopping','https://www.google.com/search?tbm=shop&q='+e],['Google Flights','https://www.google.com/travel/flights'],['Google Hotels','https://www.google.com/travel/hotels/'+e],['Google Trends','https://trends.google.com/trends/explore?q='+e],['Google Lens (search by image)','https://lens.google.com/'],['Google Translate','https://translate.google.com/?sl=auto&tl=en&text='+e+'&op=translate'],['Google Finance','https://www.google.com/finance/?q='+e],['Google Patents','https://patents.google.com/?q='+e],['Wolfram Alpha','https://www.wolframalpha.com/input?i='+e],['Wikipedia','https://en.wikipedia.org/w/index.php?search='+e],['arXiv (research papers)','https://arxiv.org/search/?query='+e],['PubMed (medical)','https://pubmed.ncbi.nlm.nih.gov/?term='+e],['Internet Archive','https://archive.org/search?query='+e],['YouTube','https://www.youtube.com/results?search_query='+e],['Reddit','https://www.reddit.com/search/?q='+e],['Stack Overflow','https://stackoverflow.com/search?q='+e],['GitHub','https://github.com/search?q='+e],['Amazon','https://www.amazon.com/s?k='+e]];
+ const d=h('div','pn');d.appendChild(h('h2',null,'More tools for “'+(t.length>30?t.slice(0,30)+'…':t)+'”'));
+ G.forEach(x=>{const r=h('div','app'),m=h('div','m');m.appendChild(h('div','n',x[0]));m.appendChild(h('div','d',x[1].replace(/^https?:\/\//,'').slice(0,60)));r.appendChild(m);r.appendChild(A(x[1],'Open','go'));d.appendChild(r)});return d}
+
+/* small tools: stopwatch, colour picker, moon phase */
+function stopwatchCard(){
+ const d=h('div','pn'),tm=h('div','tm'),bt=h('div','tmb'),lp=h('div','sub');d.appendChild(h('h2',null,'Stopwatch'));d.append(tm,bt,lp);
+ let t0=0,acc=0,run=false;const laps=[];
+ const fmt=ms=>{const s=ms/1000,m=Math.floor(s/60);return String(m).padStart(2,'0')+':'+(s%60).toFixed(2).padStart(5,'0')};
+ const cur=()=>acc+(run?Date.now()-t0:0),draw=()=>{tm.textContent=fmt(cur())};draw();
+ const go1=h('button','btn','Start'),lap=h('button','btn','Lap'),rs=h('button','btn','Reset');bt.append(go1,lap,rs);
+ go1.onclick=()=>{if(run){acc+=Date.now()-t0;run=false;go1.textContent='Resume'}else{t0=Date.now();run=true;go1.textContent='Stop'}draw()};
+ lap.onclick=()=>{if(!run&&!acc)return;laps.unshift(fmt(cur()));lp.textContent=laps.slice(0,6).map((x,i)=>'Lap '+(laps.length-i)+': '+x).join('  ·  ')};
+ rs.onclick=()=>{run=false;acc=0;laps.length=0;go1.textContent='Start';lp.textContent='';draw()};
+ const iv=setInterval(()=>{if(!d.isConnected){clearInterval(iv);return}if(run)draw()},50);return d}
+function colorCard(hex){
+ const d=h('div','pn');d.appendChild(h('h2',null,'Colour picker'));const b=h('div','xb'),inp=h('input'),info=h('div','sub');inp.type='color';inp.value=hex||'#2f5bea';inp.style.cssText='width:100%;height:70px;border:0;background:none;padding:0';
+ const draw=()=>{const v=inp.value,r=parseInt(v.slice(1,3),16),g=parseInt(v.slice(3,5),16),bl=parseInt(v.slice(5,7),16);const mx=Math.max(r,g,bl)/255,mn=Math.min(r,g,bl)/255,l=(mx+mn)/2;let hh=0,s=0;if(mx!==mn){const df=mx-mn;s=l>.5?df/(2-mx-mn):df/(mx+mn);hh=mx===r/255?((g-bl)/255/df+(g<bl?6:0)):mx===g/255?((bl-r)/255/df+2):((r-g)/255/df+4);hh*=60}
+  info.textContent=v.toUpperCase()+'  ·  rgb('+r+', '+g+', '+bl+')  ·  hsl('+Math.round(hh)+', '+Math.round(s*100)+'%, '+Math.round(l*100)+'%)'};
+ inp.oninput=draw;b.appendChild(inp);d.append(b,info);draw();return d}
+function moonCard(){
+ const now=new Date(),syn=29.530588853,ref=Date.UTC(2000,0,6,18,14)/864e5,age=(((now.getTime()/864e5-ref)%syn)+syn)%syn;
+ const N=['New Moon','Waxing Crescent','First Quarter','Waxing Gibbous','Full Moon','Waning Gibbous','Last Quarter','Waning Crescent'],E=['🌑','🌒','🌓','🌔','🌕','🌖','🌗','🌘'],i=Math.floor(age/syn*8+.5)%8,ill=Math.round((1-Math.cos(2*Math.PI*age/syn))/2*100);
+ const toFull=(14.765-age+syn)%syn,toNew=(syn-age)%syn;
+ const d=h('div','pn');d.appendChild(h('div','big',E[i]+' '+N[i]));d.appendChild(h('div','sub',ill+'% lit · next full moon in about '+Math.round(toFull)+' days · next new moon in about '+Math.round(toNew)+' days'));return d}
+
+/* routes a query to one of the cards above; true = handled */
+
+/* ---------- more Google-style answer cards (all free, no keys) ---------- */
+async function geoOf(place){
+ if(!place){let l=store.get('loc',null);if(!l){await askLoc();l=store.get('loc',null)}return l?{lat:l.lat,lon:l.lon,name:'your location'}:null}
+ const g=await jget('https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name='+encodeURIComponent(place));const r=g.results&&g.results[0];
+ return r?{lat:r.latitude,lon:r.longitude,name:[r.name,r.country].filter(Boolean).join(', ')}:null}
+const CRYPTO={bitcoin:'bitcoin',btc:'bitcoin',ethereum:'ethereum',eth:'ethereum',solana:'solana',sol:'solana',dogecoin:'dogecoin',doge:'dogecoin',xrp:'ripple',ripple:'ripple',bnb:'binancecoin',litecoin:'litecoin',ltc:'litecoin',cardano:'cardano',ada:'cardano',tether:'tether',usdt:'tether',toncoin:'the-open-network',tron:'tron'};
+async function cryptoCard(id,label,box,tok){
+ const j=await jget('https://api.coingecko.com/api/v3/simple/price?ids='+id+'&vs_currencies=usd&include_24hr_change=true&include_market_cap=true');const c=j[id];if(!c||tok!==st.tok)return;
+ const d=h('div','pn');d.appendChild(h('h2',null,label+' price'));
+ d.appendChild(h('div','big','$'+c.usd.toLocaleString(undefined,{maximumFractionDigits:c.usd<1?6:2})));
+ const ch=c.usd_24h_change,up=ch>=0;const s=h('div','sub',(up?'\u25b2 ':'\u25bc ')+Math.abs(ch).toFixed(2)+'% in 24 hours \u00b7 market cap $'+Math.round(c.usd_market_cap/1e6).toLocaleString()+'M');s.style.color=up?'#188038':'#d93025';d.appendChild(s);box.appendChild(d)}
+async function countryCard(name,box,tok){
+ const j=await jget('https://restcountries.com/v3.1/name/'+encodeURIComponent(name)+'?fields=name,capital,population,region,subregion,currencies,languages,flags,area,timezones,idd');
+ const c=Array.isArray(j)&&(j.find(x=>x.name.common.toLowerCase()===name.toLowerCase())||j[0]);if(!c||tok!==st.tok)return;
+ const d=h('div','pn'),H=h('h2',null,c.name.common+' ');H.appendChild(h('small',null,c.name.official));d.appendChild(H);
+ const b=h('div','df');
+ const rows=[['Capital',(c.capital||[]).join(', ')],['Population',c.population.toLocaleString()],['Area',Math.round(c.area).toLocaleString()+' km\u00b2'],['Region',[c.subregion,c.region].filter(Boolean).join(', ')],
+  ['Currency',Object.values(c.currencies||{}).map(x=>x.name+' ('+x.symbol+')').join(', ')],['Languages',Object.values(c.languages||{}).join(', ')],['Calling code',(c.idd&&c.idd.root?c.idd.root+(c.idd.suffixes&&c.idd.suffixes.length===1?c.idd.suffixes[0]:''):'')],['Time zones',(c.timezones||[]).slice(0,3).join(', ')]];
+ rows.forEach(r=>{if(r[1]){const p=h('div');p.appendChild(h('b',null,r[0]+': '));p.appendChild(document.createTextNode(r[1]));p.style.padding='2px 0';b.appendChild(p)}});
+ b.style.padding='12px 18px';d.appendChild(b);box.appendChild(d)}
+async function sunCard(place,box,tok){
+ const g=await geoOf(place);if(!g)return;
+ const w=await jget('https://api.open-meteo.com/v1/forecast?latitude='+g.lat+'&longitude='+g.lon+'&daily=sunrise,sunset&timezone=auto&forecast_days=1');if(tok!==st.tok||!w.daily)return;
+ const f=x=>new Date(x).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),a=w.daily.sunrise[0],z=w.daily.sunset[0],m=Math.round((new Date(z)-new Date(a))/6e4);
+ const d=h('div','pn');d.appendChild(h('h2',null,'Sunrise & sunset \u00b7 '+g.name));d.appendChild(h('div','big','\ud83c\udf05 '+f(a)+'  \ud83c\udf07 '+f(z)));
+ d.appendChild(h('div','sub','Daylight: '+Math.floor(m/60)+' h '+(m%60)+' min \u00b7 local time at the place'));box.appendChild(d)}
+async function airCard(place,box,tok){
+ const g=await geoOf(place);if(!g)return;
+ const w=await jget('https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+g.lat+'&longitude='+g.lon+'&current=us_aqi,pm2_5,pm10');if(tok!==st.tok||!w.current)return;
+ const a=Math.round(w.current.us_aqi),L=a<=50?['Good','#188038']:a<=100?['Moderate','#f9ab00']:a<=150?['Unhealthy for sensitive groups','#e8710a']:a<=200?['Unhealthy','#d93025']:['Very unhealthy','#a50e0e'];
+ const d=h('div','pn');d.appendChild(h('h2',null,'Air quality \u00b7 '+g.name));const big=h('div','big',a+' AQI');big.style.color=L[1];d.appendChild(big);
+ d.appendChild(h('div','sub',L[0]+' \u00b7 PM2.5 '+Math.round(w.current.pm2_5)+' \u00b5g/m\u00b3 \u00b7 PM10 '+Math.round(w.current.pm10)+' \u00b5g/m\u00b3'));box.appendChild(d)}
+async function quakeCard(box,tok){
+ const j=await jget('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_week.geojson');if(tok!==st.tok||!j.features)return;
+ const d=h('div','pn');d.appendChild(h('h2',null,'Earthquakes \u00b7 magnitude 4.5+ this week'));const b=h('div','df');b.style.padding='10px 18px';
+ j.features.slice(0,6).forEach(f=>{const p=f.properties,r=h('div');r.style.padding='3px 0';r.appendChild(h('b',null,'M'+p.mag.toFixed(1)+' '));r.appendChild(document.createTextNode(p.place+' \u00b7 '+new Date(p.time).toLocaleDateString()));b.appendChild(r)});
+ if(!j.features.length)b.textContent='No earthquakes of that size this week.';d.appendChild(b);box.appendChild(d)}
+async function ipCard(box,tok){
+ const j=await jget('https://ipwho.is/');if(tok!==st.tok||!j.ip)return;
+ const d=h('div','pn');d.appendChild(h('h2',null,'Your IP address'));d.appendChild(h('div','big',j.ip));
+ d.appendChild(h('div','sub',[j.city,j.region,j.country].filter(Boolean).join(', ')+(j.connection&&j.connection.isp?' \u00b7 '+j.connection.isp:'')));box.appendChild(d)}
+function moreCards(t,box,tok){let m;
+ if(m=t.match(/^(?:price of\s+|current\s+)?([a-z]+)(?:\s+(?:price|usd|rate))?$/i)){const k=m[1].toLowerCase();if(CRYPTO[k]&&(/price|rate|usd|current/i.test(t)||k.length>3)){cryptoCard(CRYPTO[k],m[1][0].toUpperCase()+m[1].slice(1),box,tok).catch(()=>{});return true}}
+ if(m=t.match(/^(?:country\s+(?:info\s+)?|facts about\s+|capital of\s+|population of\s+|currency of\s+|language of\s+|languages of\s+)([a-z .'-]{3,40})$/i)){countryCard(m[1].trim(),box,tok).catch(()=>{});return true}
+ if(m=t.match(/^(?:sunrise|sunset|sunrise and sunset|sunrise & sunset|daylight)(?:\s+(?:time|times))?(?:\s+(?:in|at|for)\s+(.+))?$/i)){sunCard(m[1]&&m[1].trim(),box,tok).catch(()=>{});return true}
+ if(m=t.match(/^(?:air quality|aqi|pollution)(?:\s+(?:in|at|for)\s+(.+))?$/i)){airCard(m[1]&&m[1].trim(),box,tok).catch(()=>{});return true}
+ if(/^(?:earthquakes?|recent earthquakes?|earthquakes? (?:today|this week|near me))$/i.test(t)){quakeCard(box,tok).catch(()=>{});return true}
+ if(/^(?:what(?:'s| is) my ip(?: address)?|my ip(?: address)?|ip address)$/i.test(t)){ipCard(box,tok).catch(()=>{});return true}
+ return false}
+
+/* ---------- summarize any page ---------- */
+const SUMRE=/^(?:summari[sz]e|tl;?dr|sum(?:mary)?(?: of)?)\s+(https?:\/\/\S+)$/i;
+async function summaryCard(url,box,tok){
+ const d=h('div','pn');let host='';try{host=new URL(url).hostname.replace(/^www\./,'')}catch(e){}
+ const hd=h('h2',null,'Page summary ');hd.appendChild(h('small',null,host));d.appendChild(hd);const b=h('div','xb');b.appendChild(h('div','sub','Reading the page\u2026'));d.appendChild(b);box.appendChild(d);
+ let j;try{const r=await fetch('/api/summarize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});j=await r.json().catch(()=>({}));if(!r.ok)j={error:j.error||'Couldn\u2019t summarize that page.'}}catch(e){j={error:'Couldn\u2019t reach the server. Check your connection.'}}
+ if(tok!==st.tok)return;b.innerHTML='';
+ if(j.error){b.appendChild(h('div',null,j.error));b.appendChild(A(url,'Open the page','btn'));return}
+ if(j.title){const t=h('b',null,j.title);t.style.display='block';t.style.marginBottom='6px';b.appendChild(t)}
+ const body=h('div');aiBody(j.text,body);b.appendChild(body);
+ b.appendChild(h('div','sub','via '+j.engine+(j.partial?' \u00b7 based on the start of the page':'')+' \u00b7 AI can make mistakes'));
+ const row=h('div','xr');row.style.cssText='flex-wrap:wrap;margin-top:8px';row.appendChild(A(j.url||url,'Open the page','btn'));
+ const cp=h('button','btn','Copy');cp.onclick=async()=>{try{await navigator.clipboard.writeText(j.text);toast('Copied')}catch(e){toast('Select the text to copy')}};row.appendChild(cp);
+ if(window.XSApp&&window.XSApp.speak){let on=false;const sp=h('button','btn','\ud83d\udd0a Read aloud');sp.onclick=()=>{on=!on;window.XSApp.speak(on?j.text:'');sp.textContent=on?'\u23f9 Stop':'\ud83d\udd0a Read aloud'};row.appendChild(sp)}
+ b.appendChild(row)}
+
+/* ---------- AI Council: several models answer, then a consensus (one answer from one company is not enough) ---------- */
+const COUNCIL=[['gemini','Gemini'],['chatgpt','ChatGPT'],['deepseek','DeepSeek']];
+async function councilCard(t,box,tok){
+ const d=h('div','pn'),hd=h('h2',null,'AI Council ');hd.appendChild(h('small',null,'3 models, then a consensus'));d.appendChild(hd);
+ const b=h('div','xb');d.appendChild(b);box.appendChild(d);
+ const slots=COUNCIL.map(m=>{const w=h('div');w.style.cssText='border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin:0 0 10px';const n=h('b',null,m[1]);n.style.display='block';w.appendChild(n);
+  const body=h('div','sub','Thinking\u2026');w.appendChild(body);b.appendChild(w);return body});
+ const got=await Promise.all(COUNCIL.map(async(m,i)=>{const r=await aiAsk(m[0],t);if(tok!==st.tok)return null;const s=slots[i];s.className='';s.innerHTML='';
+  if(r.error){s.textContent=r.error;return null}aiBody(r.text,s);const f=h('div','sub','via '+r.engine);f.style.cssText='padding:4px 0 0;font-size:11px';s.appendChild(f);return {n:m[1],t:r.text}}));
+ if(tok!==st.tok)return;const ok=got.filter(Boolean);
+ const cs=h('div');cs.style.cssText='border:2px solid var(--bd);border-radius:12px;padding:10px 12px';const cn=h('b',null,'\u2696 Consensus');cn.style.display='block';cs.appendChild(cn);b.appendChild(cs);
+ if(ok.length<2){cs.appendChild(h('div','sub',ok.length?'Only one model answered, so there is nothing to compare. Try again in a moment.':'No model answered. Try again in a moment.'));return}
+ const cb=h('div','sub','Comparing answers\u2026');cs.appendChild(cb);
+ const prompt='Question: '+t.slice(0,300)+'\n\n'+ok.map(a=>a.n+' answered:\n'+a.t.slice(0,520)).join('\n\n')+'\n\nWrite the best single answer in a few short paragraphs. Then add one line starting with "Disagreement:" saying where the answers differ (or "none").';
+ const r=await aiAsk('ai',prompt);if(tok!==st.tok)return;cs.removeChild(cb);
+ if(r.error){cs.appendChild(h('div','sub','Couldn\u2019t combine them: '+r.error));return}
+ const body=h('div');aiBody(r.text,body);cs.appendChild(body);const f=h('div','sub','via '+r.engine+' \u00b7 AI can make mistakes');f.style.cssText='padding:4px 0 0;font-size:11px';cs.appendChild(f)}
+function googleCards(t,box,tok){let m;
+ if(moreCards(t,box,tok))return true;
+ const tr=parseTranslate(t);if(tr){translateCard(tr[0],tr[1],box,tok).catch(()=>{});return true}
+ if(m=t.match(/^(?:graph|plot|draw|chart)\s+(.+)$/i)||t.match(/^(y\s*=\s*.+)$/i)){const g=graphCard(m[1]);if(g){box.appendChild(g);return true}}
+ if(/^(?:stop ?watch|chronometer)$/i.test(t)){box.appendChild(stopwatchCard());return true}
+ if(/^(?:colou?r picker|colou?r)$/i.test(t)){box.appendChild(colorCard());return true}
+ if(m=t.match(/^(?:colou?r\s+)?(#[0-9a-f]{6})$/i)){box.appendChild(colorCard(m[1].toLowerCase()));return true}
+ if(/^(?:moon phase|phase of the moon|moon today|current moon phase|what(?:'s| is) the moon (?:phase|today))$/i.test(t)){box.appendChild(moonCard());return true}
+ return false}
 
 /* ---------- wiring ---------- */
 $('f').onsubmit=e=>{e.preventDefault();go(q.value)};

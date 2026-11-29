@@ -12,6 +12,7 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.speech.RecognizerIntent
+import android.speech.tts.TextToSpeech
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.GeolocationPermissions
@@ -34,6 +35,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import org.json.JSONObject
+import java.util.Locale
 
 /**
  * x-search app: your x-search website in a full-screen app shell, plus things a web page can't do alone:
@@ -50,6 +52,8 @@ class MainActivity : AppCompatActivity() {
     private val siteHost: String = Uri.parse(BuildConfig.SITE_URL).host ?: ""
 
     private var wantVoice = false
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var micRequest: PermissionRequest? = null
     private var geoOrigin: String? = null
@@ -162,6 +166,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        tts?.stop()
+        tts?.shutdown()
+        tts = null
         (web.parent as? ViewGroup)?.removeView(web)
         web.destroy()
         super.onDestroy()
@@ -254,6 +261,47 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun voice() {
             runOnUiThread { if (onSite()) startVoice() }
+        }
+
+        /** x-AI inside the app: runs the same providers as the server, so answers work even when the server's AI is down.
+         *  The answer comes back through window.xsAiDone(id, json). key/base/model are optional (your own OpenAI-compatible key). */
+        @JavascriptInterface
+        fun ai(id: String?, cmd: String?, q: String?, key: String?, base: String?, model: String?) {
+            val rid = id ?: return
+            runOnUiThread {
+                if (!onSite()) return@runOnUiThread
+                Thread {
+                    val out = try {
+                        AiEngine.run(applicationContext, cmd ?: "ai", q ?: "", key, base, model)
+                    } catch (e: Exception) {
+                        JSONObject().put("error", "AI failed. Please try again.").toString()
+                    }
+                    runOnUiThread {
+                        web.evaluateJavascript("window.xsAiDone && window.xsAiDone(" + JSONObject.quote(rid) + "," + JSONObject.quote(out) + ")", null)
+                    }
+                }.start()
+            }
+        }
+
+        /** the AI commands and models bundled in the app (JSON) */
+        @JavascriptInterface
+        fun models(): String = try { AiEngine.models(applicationContext) } catch (e: Exception) { "{}" }
+
+        /** read an answer aloud; speak("") stops */
+        @JavascriptInterface
+        fun speak(text: String?) {
+            runOnUiThread {
+                if (!onSite()) return@runOnUiThread
+                val t = (text ?: "").trim().take(3900)
+                if (t.isEmpty()) { tts?.stop(); return@runOnUiThread }
+                fun say() { tts?.speak(t, TextToSpeech.QUEUE_FLUSH, null, "xs") }
+                if (tts == null) {
+                    tts = TextToSpeech(applicationContext) { st ->
+                        ttsReady = st == TextToSpeech.SUCCESS
+                        if (ttsReady) { tts?.language = Locale.getDefault(); say() }
+                    }
+                } else if (ttsReady) say()
+            }
         }
 
         @JavascriptInterface

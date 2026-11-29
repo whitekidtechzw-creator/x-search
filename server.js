@@ -15,7 +15,7 @@ app.use((req, res, next) => {
 
 // Only these files are public (the old express.static exposed server.js itself).
 const send = f => (req, res) => res.sendFile(path.join(__dirname, f));
-app.get('/healthz', (req, res) => res.json({ ok: true, live: !!(GKEY || BKEY) }));
+app.get('/healthz', (req, res) => res.json({ ok: true, live: !!(GKEY || BKEY), ai: true, aiKey: !!process.env.AI_API_KEY }));
 app.get('/', send('x-search.html'));
 app.get('/manifest.webmanifest', send('manifest.webmanifest'));
 app.get('/sw.js', (req, res) => { res.set('Service-Worker-Allowed', '/'); res.sendFile(path.join(__dirname, 'sw.js')); });
@@ -165,20 +165,96 @@ app.get('/api/search', async (req, res) => {
   }
 });
 
-// home-page "Top stories" feed: one shared query, cached 3 hours so it costs almost nothing
+// ---------- home-page news: local Zimbabwe sources by RSS (free, no key), world headlines via the search API ----------
+const ZW_FEEDS = [
+  ['myzimbabwe.co.zw', 'https://www.myzimbabwe.co.zw/feed/'],
+  ['fingaz.co.zw', 'https://fingaz.co.zw/feed/'],
+  ['herald.co.zw', 'https://www.herald.co.zw/feed/'],
+  ['newsday.co.zw', 'https://www.newsday.co.zw/feed/'],
+  ['zimlive.com', 'https://www.zimlive.com/feed/'],
+  ['newzimbabwe.com', 'https://www.newzimbabwe.com/feed/'],
+  ['chronicle.co.zw', 'https://www.chronicle.co.zw/feed/'],
+  ['zimeye.net', 'https://www.zimeye.net/feed/']
+];
+function xmlDecode(s) {
+  return String(s || '').replace(/^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/, '$1')
+    .replace(/&#x([0-9a-f]+);/gi, (m, h) => String.fromCodePoint(parseInt(h, 16) || 63))
+    .replace(/&#(\d+);/g, (m, d) => String.fromCodePoint(parseInt(d, 10) || 63))
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
+}
+const pickTag = (x, tag) => { const m = x.match(new RegExp('<' + tag + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + tag + '>', 'i')); return m ? xmlDecode(m[1]).trim() : ''; };
+function pickImage(item) {
+  const cands = [];
+  for (const m of item.matchAll(/<(?:media:content|media:thumbnail|enclosure)\b[^>]*>/gi)) {
+    const t = m[0], u = (t.match(/\burl=["']([^"']+)["']/i) || [])[1], ty = (t.match(/\btype=["']([^"']+)["']/i) || [])[1] || '';
+    if (u && (!ty || /^image\//i.test(ty))) cands.push(xmlDecode(u));
+  }
+  const body = xmlDecode(pickTag(item, 'content:encoded')) + ' ' + xmlDecode(pickTag(item, 'description'));
+  for (const m of body.matchAll(/<img\b[^>]*?\bsrc=["']([^"']+)["']/gi)) cands.push(m[1]);
+  return cands.map(u => u.replace(/^http:\/\//i, 'https://')).find(u => /^https:\/\//i.test(u) && !/emoji|gravatar|pixel|1x1|avatar|logo/i.test(u)) || '';
+}
+function ageStr(ts) {
+  if (!ts) return '';
+  const m = Math.max(0, Math.round((Date.now() - ts) / 60000));
+  if (m < 60) return Math.max(1, m) + 'm ago';
+  if (m < 1440) return Math.round(m / 60) + 'h ago';
+  if (m < 10080) return Math.round(m / 1440) + 'd ago';
+  return new Date(ts).toISOString().slice(0, 10);
+}
+function parseRss(xml, domain) {
+  const out = [];
+  for (const m of String(xml).matchAll(/<item\b[\s\S]*?<\/item>/gi)) {
+    const it = m[0];
+    const title = pickTag(it, 'title').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+    let link = pickTag(it, 'link') || pickTag(it, 'guid');
+    link = link.replace(/^http:\/\//i, 'https://');
+    let host = '';
+    try { const u = new URL(link); if (u.protocol === 'https:') host = u.hostname.replace(/^www\./, ''); } catch (e) {}
+    if (!title || !host || !(host === domain || host.endsWith('.' + domain))) continue;
+    const ts = Date.parse(pickTag(it, 'pubDate') || pickTag(it, 'dc:date')) || 0;
+    out.push({ title: title.slice(0, 200), url: link, thumb: pickImage(it), host: domain, fav: '', age: ageStr(ts), ts });
+  }
+  return out;
+}
+async function zimFeed() {
+  const all = await Promise.all(ZW_FEEDS.map(async ([domain, url]) => {
+    try {
+      const r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(7000), headers: { 'User-Agent': UA, Accept: 'application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.5' } });
+      if (!r.ok) return [];
+      return parseRss((await r.text()).slice(0, 800000), domain).slice(0, 8);
+    } catch (e) { return []; }
+  }));
+  const seen = new Set(), per = {}, items = [];
+  all.flat().sort((a, b) => b.ts - a.ts).forEach(x => {
+    if (seen.has(x.url) || (per[x.host] || 0) >= 3 || items.length >= 20) return;
+    seen.add(x.url); per[x.host] = (per[x.host] || 0) + 1; items.push(x);
+  });
+  return items.map(({ ts, ...rest }) => rest);
+}
 app.get('/api/feed', async (req, res) => {
-  if (!GKEY && !BKEY) return res.status(503).json({ error: 'no_key' });
-  const hit = cget('feed', 10800000);
+  const region = req.query.r === 'world' ? 'world' : 'zw';
+  const ck = 'feed:' + region, hit = cget(ck, region === 'zw' ? 900000 : 10800000);
   if (hit) return res.json(hit);
+  if (region === 'zw') {
+    try { const items = await zimFeed(); if (items.length >= 3) { const out = { results: items, label: 'Zimbabwe news' }; cset(ck, out); return res.json(out); } } catch (e) {}
+  }
+  if (!GKEY && !BKEY) return res.status(503).json({ error: 'no_key' });
   try {
     const r = GKEY ? await googleSearch('news', 'top news today', 0) : await braveSearch('news', 'top news today', 0, null, null);
-    const out = { results: r.filter(x => x.title && x.url).slice(0, 12) };
-    cset('feed', out);
+    const out = { results: r.filter(x => x.title && x.url).slice(0, 12), label: 'Top stories' };
+    cset(ck, out);
     res.json(out);
   } catch (e) {
     res.status(e.code === 'quota' ? 429 : 500).json({ error: e.code === 'quota' ? 'quota' : 'feed_failed' });
   }
 });
+
+// ---------- online AI: your AI_API_KEY first, then free public engines (see ai.js) ----------
+const ai = require('./ai');
+app.get('/api/ai/models', ai.modelsRoute);
+app.post('/api/ai', express.json({ limit: '16kb' }), ai.route);
+app.post('/api/summarize', express.json({ limit: '4kb' }), ai.summarizeRoute);
+app.use(['/api/ai', '/api/summarize'], (err, req, res, next) => res.status(400).json({ error: 'Bad request.' }));
 
 // autocomplete (DuckDuckGo's open suggest endpoint, no key needed)
 app.get('/api/suggest', async (req, res) => {
