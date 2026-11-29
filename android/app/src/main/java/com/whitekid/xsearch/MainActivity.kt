@@ -463,7 +463,7 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
             "Close all tabs",
             "Go to copied link",
             "Text size: " + web.settings.textZoom + "% (tap to change)",
-            if (web.settings.blockNetworkImages) "\u2713 Data saver on (images hidden)" else "Data saver (hide images)"
+            if (web.settings.blockNetworkImage) "\u2713 Data saver on (images hidden)" else "Data saver (hide images)"
         )
         AlertDialog.Builder(this).setItems(items) { _, i ->
             when (i) {
@@ -529,8 +529,8 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
                     Toast.makeText(this, "Text size $next%", Toast.LENGTH_SHORT).show()
                 }
                 22 -> {
-                    val on = !web.settings.blockNetworkImages
-                    tabs.forEach { it.web.settings.blockNetworkImages = on }
+                    val on = !web.settings.blockNetworkImage
+                    tabs.forEach { it.web.settings.blockNetworkImage = on }
                     Toast.makeText(this, if (on) "Data saver on: images hidden" else "Data saver off", Toast.LENGTH_SHORT).show()
                     web.reload()
                 }
