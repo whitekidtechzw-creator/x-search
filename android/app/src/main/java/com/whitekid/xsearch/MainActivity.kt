@@ -896,7 +896,7 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
         }
     }
 
-    /** page, icons and /api/* for the x-search site come from inside the app (assets/web + LocalApi) */
+    /** page, icons and /api/ routes for the x-search site come from inside the app (assets/web + LocalApi) */
     private fun serveSite(r: WebResourceRequest): WebResourceResponse? {
         val p = r.url.path ?: "/"
         if (p.startsWith("/api/")) return LocalApi.handle(siteUrl, r.url, r.method)

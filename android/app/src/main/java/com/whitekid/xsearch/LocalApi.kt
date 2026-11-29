@@ -15,7 +15,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
 /**
- * x-search runs on its own: the website is bundled in the APK and this object answers the page's /api/* calls on the phone.
+ * x-search runs on its own: the website is bundled in the APK and this object answers the page's /api/ routes calls on the phone.
  * Live search asks your server first (only when it answers quickly) and otherwise uses the phone's own engine, so the app
  * keeps working when the server is asleep, busy or switched off. Everything else (suggestions, news, icons, app installs,
  * wallpaper) is fetched directly from the free public sources.
