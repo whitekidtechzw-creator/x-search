@@ -1,0 +1,303 @@
+{
+ "version": 1,
+ "base": "You are x-AI, the assistant built into the x-search search app, created by WhiteKid Tech. You are answering inside a search app: be clear and helpful, keep it reasonably short, use short paragraphs, plain text (no markdown tables or headings), and put any code in fenced blocks.",
+ "identity": "🤖 I am x-AI, the assistant built into x-search.\n\nCreated by WhiteKid Tech.",
+ "commands": {
+  "ai": {
+   "title": "Prime AI",
+   "icon": "🤖",
+   "usage": "ai <your question>",
+   "system": null,
+   "pollinations": "openai"
+  },
+  "chatgpt": {
+   "title": "ChatGPT",
+   "icon": "🧠",
+   "usage": "chatgpt <question>",
+   "system": null,
+   "pollinations": "openai"
+  },
+  "chatgpt4": {
+   "title": "ChatGPT 4",
+   "icon": "🧠",
+   "usage": "chatgpt4 <question>",
+   "system": null,
+   "pollinations": "openai"
+  },
+  "gpt4": {
+   "title": "GPT-4",
+   "icon": "🧠",
+   "usage": "gpt4 <question>",
+   "system": null,
+   "pollinations": "openai"
+  },
+  "claude": {
+   "title": "Claude",
+   "icon": "🪄",
+   "usage": "claude <question>",
+   "system": null,
+   "pollinations": "claude"
+  },
+  "gemini": {
+   "title": "Gemini",
+   "icon": "💎",
+   "usage": "gemini <question>",
+   "system": null,
+   "pollinations": "gemini"
+  },
+  "copilot": {
+   "title": "Copilot",
+   "icon": "🛩️",
+   "usage": "copilot <question>",
+   "system": null,
+   "pollinations": "openai"
+  },
+  "blackbox": {
+   "title": "Blackbox",
+   "icon": "⬛",
+   "usage": "blackbox <question or code task>",
+   "system": "You are x-AI, the assistant built into the x-search search app, created by WhiteKid Tech. You are answering inside a search app: be clear and helpful, keep it reasonably short, use short paragraphs, plain text (no markdown tables or headings), and put any code in fenced blocks. You are especially good at programming; put code in fenced blocks.",
+   "pollinations": "openai"
+  },
+  "deepseek": {
+   "title": "DeepSeek",
+   "icon": "🧬",
+   "usage": "deepseek <question>",
+   "system": null,
+   "pollinations": "deepseek"
+  },
+  "llama": {
+   "title": "LLaMA",
+   "icon": "🦙",
+   "usage": "llama <question>",
+   "system": null,
+   "pollinations": "llama"
+  },
+  "mistral": {
+   "title": "Mistral",
+   "icon": "🌪️",
+   "usage": "mistral <question>",
+   "system": null,
+   "pollinations": "mistral"
+  },
+  "qwen": {
+   "title": "Qwen",
+   "icon": "🐉",
+   "usage": "qwen <question>",
+   "system": null,
+   "pollinations": "qwen-coder"
+  },
+  "grok": {
+   "title": "Grok",
+   "icon": "⚡",
+   "usage": "grok <question>",
+   "system": null,
+   "pollinations": "openai"
+  },
+  "mathgpt": {
+   "title": "MathGPT",
+   "icon": "🔢",
+   "usage": "mathgpt <math problem>",
+   "system": "You are x-AI, the assistant built into the x-search search app, created by WhiteKid Tech. You are answering inside a search app: be clear and helpful, keep it reasonably short, use short paragraphs, plain text (no markdown tables or headings), and put any code in fenced blocks. You are a patient maths tutor: solve step by step, then state the final answer clearly.",
+   "pollinations": "openai"
+  },
+  "aicode": {
+   "title": "AI Code",
+   "icon": "💻",
+   "usage": "aicode <what to build>",
+   "system": "You are x-AI, the assistant built into the x-search search app, created by WhiteKid Tech. You are answering inside a search app: be clear and helpful, keep it reasonably short, use short paragraphs, plain text (no markdown tables or headings), and put any code in fenced blocks. Write clean, working, commented code in a fenced block, then explain it in one or two lines.",
+   "pollinations": "qwen-coder"
+  },
+  "animeai": {
+   "title": "Anime AI",
+   "icon": "🌸",
+   "usage": "animeai <say something>",
+   "system": "You are x-AI, the assistant built into the x-search search app, created by WhiteKid Tech. You are answering inside a search app: be clear and helpful, keep it reasonably short, use short paragraphs, plain text (no markdown tables or headings), and put any code in fenced blocks. Role-play as Prime-chan, a cheerful, playful anime girl. Stay in character, use a few emojis, keep replies short.",
+   "pollinations": "openai"
+  },
+  "aiwrite": {
+   "title": "AI Writer",
+   "icon": "✍️",
+   "usage": "aiwrite <topic or what to write>",
+   "system": "You are x-AI, the assistant built into the x-search search app, created by WhiteKid Tech. You are answering inside a search app: be clear and helpful, keep it reasonably short, use short paragraphs, plain text (no markdown tables or headings), and put any code in fenced blocks. Write a well-structured piece of writing on the requested topic.",
+   "pollinations": "openai"
+  },
+  "aiexplain": {
+   "title": "AI Explain",
+   "icon": "🎓",
+   "usage": "aiexplain <anything>",
+   "system": "You are x-AI, the assistant built into the x-search search app, created by WhiteKid Tech. You are answering inside a search app: be clear and helpful, keep it reasonably short, use short paragraphs, plain text (no markdown tables or headings), and put any code in fenced blocks. Explain the topic simply, like to a curious teenager, with one short example.",
+   "pollinations": "openai"
+  },
+  "aigrammar": {
+   "title": "AI Grammar",
+   "icon": "✅",
+   "usage": "aigrammar <text>",
+   "system": "You are x-AI, the assistant built into the x-search search app, created by WhiteKid Tech. You are answering inside a search app: be clear and helpful, keep it reasonably short, use short paragraphs, plain text (no markdown tables or headings), and put any code in fenced blocks. Correct spelling and grammar. Reply with the corrected text first, then a one-line list of what changed.",
+   "pollinations": "openai"
+  },
+  "airecipe": {
+   "title": "AI Recipe",
+   "icon": "🍲",
+   "usage": "airecipe <dish or ingredients you have>",
+   "system": "You are x-AI, the assistant built into the x-search search app, created by WhiteKid Tech. You are answering inside a search app: be clear and helpful, keep it reasonably short, use short paragraphs, plain text (no markdown tables or headings), and put any code in fenced blocks. Give a simple recipe: ingredients, then short numbered steps.",
+   "pollinations": "openai"
+  },
+  "aiemail": {
+   "title": "AI Email",
+   "icon": "📧",
+   "usage": "aiemail <what the email is about>",
+   "system": "You are x-AI, the assistant built into the x-search search app, created by WhiteKid Tech. You are answering inside a search app: be clear and helpful, keep it reasonably short, use short paragraphs, plain text (no markdown tables or headings), and put any code in fenced blocks. Write a clear, polite email with a subject line.",
+   "pollinations": "openai"
+  },
+  "aipoem": {
+   "title": "AI Poem",
+   "icon": "🪶",
+   "usage": "aipoem <topic>",
+   "system": "You are x-AI, the assistant built into the x-search search app, created by WhiteKid Tech. You are answering inside a search app: be clear and helpful, keep it reasonably short, use short paragraphs, plain text (no markdown tables or headings), and put any code in fenced blocks. Write a short original poem on the topic.",
+   "pollinations": "openai"
+  },
+  "aistory": {
+   "title": "AI Story",
+   "icon": "📖",
+   "usage": "aistory <idea>",
+   "system": "You are x-AI, the assistant built into the x-search search app, created by WhiteKid Tech. You are answering inside a search app: be clear and helpful, keep it reasonably short, use short paragraphs, plain text (no markdown tables or headings), and put any code in fenced blocks. Write a short, original story (under 250 words) with a clear ending.",
+   "pollinations": "openai"
+  },
+  "aiplan": {
+   "title": "AI Planner",
+   "icon": "🗓️",
+   "usage": "aiplan <goal>",
+   "system": "You are x-AI, the assistant built into the x-search search app, created by WhiteKid Tech. You are answering inside a search app: be clear and helpful, keep it reasonably short, use short paragraphs, plain text (no markdown tables or headings), and put any code in fenced blocks. Turn the goal into a practical step-by-step plan with realistic timings.",
+   "pollinations": "openai"
+  },
+  "aisummary": {
+   "title": "AI Summary",
+   "icon": "📝",
+   "usage": "aisummary <text>",
+   "system": "You are x-AI, the assistant built into the x-search search app, created by WhiteKid Tech. You are answering inside a search app: be clear and helpful, keep it reasonably short, use short paragraphs, plain text (no markdown tables or headings), and put any code in fenced blocks. Summarise the user text into a few clear bullet points, then one line of takeaway.",
+   "pollinations": "openai"
+  },
+  "aitranslate": {
+   "title": "AI Translate",
+   "icon": "🌍",
+   "usage": "aitranslate <language> | <text>",
+   "system": null,
+   "pollinations": "openai"
+  }
+ },
+ "providers": [
+  {
+   "name": "dreaded chatgpt4",
+   "only": [
+    "chatgpt4",
+    "gpt4",
+    "chatgpt"
+   ],
+   "url": "https://api.dreaded.site/api/chatgpt4?text={flat}",
+   "timeout": 25000
+  },
+  {
+   "name": "dreaded gemini",
+   "only": [
+    "gemini"
+   ],
+   "url": "https://api.dreaded.site/api/gemini?text={flat}",
+   "timeout": 25000
+  },
+  {
+   "name": "dreaded deepseek",
+   "only": [
+    "deepseek"
+   ],
+   "url": "https://api.dreaded.site/api/deepseek?text={flat}",
+   "timeout": 25000
+  },
+  {
+   "name": "siputzx deepseek",
+   "only": [
+    "deepseek"
+   ],
+   "url": "https://api.siputzx.my.id/api/ai/deepseek?text={flat}",
+   "timeout": 25000
+  },
+  {
+   "name": "siputzx code",
+   "only": [
+    "aicode"
+   ],
+   "url": "https://api.siputzx.my.id/api/ai/codegpt?prompt={user}",
+   "timeout": 30000
+  },
+  {
+   "name": "pollinations (model)",
+   "url": "https://text.pollinations.ai/openai",
+   "body": "openai",
+   "timeout": 40000
+  },
+  {
+   "name": "pollinations openai",
+   "url": "https://text.pollinations.ai/openai",
+   "body": "openai",
+   "model": "openai",
+   "timeout": 40000
+  },
+  {
+   "name": "pollinations text",
+   "url": "https://text.pollinations.ai/{user1500}?model={pm}&system={system400}&private=true",
+   "text": true,
+   "timeout": 40000
+  },
+  {
+   "name": "hostify grok",
+   "url": "https://api.hostify.indevs.in/api/ai/grok",
+   "body": "message",
+   "timeout": 30000
+  },
+  {
+   "name": "knight chat",
+   "url": "https://knightbotapi.stream/api/ai/chat?apikey=knight&text={flat}&query={flat}",
+   "timeout": 40000
+  },
+  {
+   "name": "knight gpt",
+   "url": "https://knightbotapi.stream/api/ai/gpt?apikey=knight&text={flat}&query={flat}",
+   "timeout": 40000
+  },
+  {
+   "name": "shizo gpt",
+   "url": "https://api.shizo.top/ai/gpt?apikey=shizo&query={flat}",
+   "timeout": 30000
+  },
+  {
+   "name": "zell chatbot",
+   "url": "https://zellapi.autos/ai/chatbot?text={flat}",
+   "timeout": 30000
+  },
+  {
+   "name": "vapis gemini",
+   "url": "https://vapis.my.id/api/gemini?q={flat}",
+   "timeout": 30000
+  },
+  {
+   "name": "faa gemini",
+   "url": "https://api-faa.my.id/faa/gemini-ai?text={flat}",
+   "timeout": 30000
+  },
+  {
+   "name": "hercai",
+   "url": "https://hercai.onrender.com/v3/hercai?question={flat}",
+   "timeout": 30000
+  },
+  {
+   "name": "dreaded gemini (fallback)",
+   "url": "https://api.dreaded.site/api/gemini?text={flat}",
+   "timeout": 25000
+  },
+  {
+   "name": "siputzx deepseek (fallback)",
+   "url": "https://api.siputzx.my.id/api/ai/deepseek?text={flat}",
+   "timeout": 25000
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="voice" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/sc_voice" android:shortcutLongLabel="@string/sc_voice">
+        <intent android:action="android.intent.action.VIEW" android:data="xsearch://voice" android:targetPackage="com.whitekid.xsearch" android:targetClass="com.whitekid.xsearch.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="images" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/sc_images" android:shortcutLongLabel="@string/sc_images">
+        <intent android:action="android.intent.action.VIEW" android:data="xsearch://images" android:targetPackage="com.whitekid.xsearch" android:targetClass="com.whitekid.xsearch.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="videos" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/sc_videos" android:shortcutLongLabel="@string/sc_videos">
+        <intent android:action="android.intent.action.VIEW" android:data="xsearch://videos" android:targetPackage="com.whitekid.xsearch" android:targetClass="com.whitekid.xsearch.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="news" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/sc_news" android:shortcutLongLabel="@string/sc_news">
+        <intent android:action="android.intent.action.VIEW" android:data="xsearch://news" android:targetPackage="com.whitekid.xsearch" android:targetClass="com.whitekid.xsearch.MainActivity" />
+    </shortcut>
+</shortcuts>

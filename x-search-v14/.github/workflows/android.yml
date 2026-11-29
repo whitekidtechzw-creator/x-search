@@ -1,0 +1,51 @@
+name: Build Android app
+
+# Builds the real (signed release) x-search APK online, no Android Studio needed.
+# Run it: GitHub > Actions > "Build Android app" > Run workflow.
+# The finished APK is attached to a Release (repo page > Releases) so you can download and install it directly.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "android/**"
+      - ".github/workflows/android.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Accept Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Build release APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --console=plain
+
+      - name: Name the APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk x-search.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: x-search-apk
+          path: x-search.apk
+
+      - name: Publish to Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${{ github.run_number }}" x-search.apk \
+            --title "x-search build ${{ github.run_number }}" \
+            --notes "Signed release APK. Download x-search.apk and install it." \
+            --latest
