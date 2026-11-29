@@ -24,6 +24,7 @@ import android.os.Looper
 import android.provider.Settings
 import android.view.Gravity
 import android.webkit.CookieManager
+import android.webkit.WebStorage
 import android.webkit.MimeTypeMap
 import android.webkit.URLUtil
 import android.widget.LinearLayout
@@ -70,7 +71,7 @@ import java.util.Locale
  * native voice search, share-to-search, "search with x-search" in the text menu, icon shortcuts,
  * pull to refresh, an offline screen, and location/microphone permissions that work inside the app.
  */
-class MainActivity : AppCompatActivity() {
+class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
 
     private lateinit var web: WebView
     private lateinit var refresh: SwipeRefreshLayout
@@ -103,8 +104,15 @@ class MainActivity : AppCompatActivity() {
     private lateinit var browserBar: LinearLayout
     private lateinit var tabHost: FrameLayout
     private lateinit var barHost: TextView
-    private val dlNames = HashMap<Long, String>()
-    private var pendingInstall: File? = null
+    private lateinit var dlStrip: LinearLayout
+    private lateinit var stripTitle: TextView
+    private lateinit var stripInfo: TextView
+    private lateinit var stripBtn: TextView
+    private lateinit var stripBar: ProgressBar
+    private var stripItem: DlItem? = null
+    private val stripHidden = HashSet<Long>()
+    private val sessionStart = System.currentTimeMillis()
+    private val notifLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
     private val ui = Handler(Looper.getMainLooper())
     private var tts: TextToSpeech? = null
     private var ttsReady = false
@@ -143,6 +151,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         bstore = BrowserStore(applicationContext)
+        DownloadEngine.init(applicationContext)
 
         bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
@@ -220,9 +229,56 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        // download strip: the app being downloaded, MB so far, Pause / Continue, and Install when it is done
+        stripTitle = TextView(this).apply {
+            setTextColor(Color.WHITE); textSize = 14f; maxLines = 1; typeface = android.graphics.Typeface.DEFAULT_BOLD
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+        stripInfo = TextView(this).apply {
+            setTextColor(Color.parseColor("#B8BCC6")); textSize = 12f; maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+        stripBtn = TextView(this).apply {
+            setTextColor(Color.WHITE); textSize = 14f; gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setPadding(dp(16), dp(8), dp(16), dp(8))
+            setOnClickListener { onStripButton() }
+        }
+        val stripClose = TextView(this).apply {
+            text = "\u2715"; setTextColor(Color.parseColor("#B8BCC6")); textSize = 16f; gravity = Gravity.CENTER
+            setPadding(dp(12), 0, dp(4), 0)
+            setOnClickListener { stripItem?.let { stripHidden.add(it.id) }; updateStrip() }
+        }
+        stripBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 1000
+            progressTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#8B5CF6"))
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#3A3C43"))
+            indeterminateTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#8B5CF6"))
+        }
+        val stripTexts = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(stripTitle, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(stripInfo, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        val stripRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            addView(stripTexts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(stripBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(stripClose, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)))
+        }
+        dlStrip = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.parseColor("#2A2B30"))
+            setPadding(dp(14), dp(8), dp(8), dp(8))
+            visibility = View.GONE
+            addView(stripRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(stripBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(4)).apply { topMargin = dp(6) })
+            setOnClickListener { startActivity(Intent(this@MainActivity, DownloadsActivity::class.java)) }
+        }
+
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         col.addView(browserBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)))
         col.addView(root, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        col.addView(dlStrip, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         col.addView(findBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)))
         col.addView(nav, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(50)))
         fullHolder = FrameLayout(this).apply { setBackgroundColor(Color.BLACK); visibility = View.GONE }
@@ -230,7 +286,6 @@ class MainActivity : AppCompatActivity() {
         frame.addView(col, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         frame.addView(fullHolder, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         setContentView(frame)
-        ContextCompat.registerReceiver(this, dlReceiver, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), ContextCompat.RECEIVER_EXPORTED)
 
         addTab(null, true)
 
@@ -281,15 +336,20 @@ class MainActivity : AppCompatActivity() {
             val sc = Uri.parse(url).scheme
             if (sc == "http" || sc == "https") startDownload(url, ua, disp, mime, null) else openExternal(Uri.parse(url))
         }
-        // Long-press a link: open / new tab / open in browser / copy / share
+        // Long-press a link: open / new tab / browser / copy / download / share. Long-press an image: save it.
         w.setOnLongClickListener {
             val r = w.hitTestResult
-            val link = if (r.type == WebView.HitTestResult.SRC_ANCHOR_TYPE || r.type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE) r.extra else null
-            if (link.isNullOrBlank()) {
+            val ex = r.extra
+            if (ex.isNullOrBlank()) {
                 false
-            } else {
-                showLinkMenu(link)
+            } else if (r.type == WebView.HitTestResult.SRC_ANCHOR_TYPE || r.type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE) {
+                showLinkMenu(ex)
                 true
+            } else if (r.type == WebView.HitTestResult.IMAGE_TYPE) {
+                showImageMenu(ex)
+                true
+            } else {
+                false
             }
         }
         w.setFindListener { active, total, _ -> findCount.text = if (total == 0) "0" else "${active + 1}/$total" }
@@ -385,13 +445,15 @@ class MainActivity : AppCompatActivity() {
             if (isWeb && bstore.isBookmarked(url)) "\u2605 Remove bookmark" else "\u2606 Bookmark this page",
             "Bookmarks",
             "History",
-            "Downloads",
+            "Downloads" + DownloadEngine.activeCount().let { if (it > 0) " ($it active)" else "" },
             "Summarize this page (AI)",
             "Translate this page",
             "Share",
             "Open in browser",
             "Print / save as PDF",
             "Block ads & trackers: " + (if (bstore.adblock) "on (" + blocked.get() + " blocked)" else "off"),
+            "Copy page link",
+            "Clear history, cookies & cache",
             "About x-search"
         )
         AlertDialog.Builder(this).setItems(items) { _, i ->
@@ -411,7 +473,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 4 -> showBookmarks()
                 5 -> showHistory()
-                6 -> showDownloads()
+                6 -> startActivity(Intent(this, DownloadsActivity::class.java))
                 7 -> if (isWeb) addTab("$siteUrl/?q=" + Uri.encode("summarize $url"), true)
                 8 -> if (isWeb) addTab("https://translate.google.com/translate?sl=auto&tl=en&u=" + Uri.encode(url), true)
                 9 -> if (isWeb) startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url), null))
@@ -427,8 +489,24 @@ class MainActivity : AppCompatActivity() {
                     Toast.makeText(this, if (bstore.adblock) "Ad & tracker blocking on" else "Ad & tracker blocking off", Toast.LENGTH_SHORT).show()
                     web.reload()
                 }
-                13 -> AlertDialog.Builder(this).setTitle("x-search " + BuildConfig.VERSION_NAME)
-                    .setMessage("Developed by Whitekid Techzw x Sancho Tech\n\nSearch, AI Mode, tabs, downloads and app installs in one app.")
+                13 -> if (isWeb) {
+                    val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    cm.setPrimaryClip(ClipData.newPlainText("link", url))
+                    Toast.makeText(this, "Link copied", Toast.LENGTH_SHORT).show()
+                }
+                14 -> AlertDialog.Builder(this).setTitle("Clear browsing data?")
+                    .setMessage("Removes your browsing history, cookies and cached files. Your notes, bookmarks and x-search settings stay.")
+                    .setPositiveButton("Clear") { _, _ ->
+                        bstore.clearHistory()
+                        CookieManager.getInstance().removeAllCookies(null)
+                        CookieManager.getInstance().flush()
+                        tabs.forEach { it.web.clearCache(true) }
+                        Toast.makeText(this, "Browsing data cleared", Toast.LENGTH_SHORT).show()
+                        web.reload()
+                    }
+                    .setNegativeButton("Cancel", null).show()
+                15 -> AlertDialog.Builder(this).setTitle("x-search " + BuildConfig.VERSION_NAME)
+                    .setMessage("Developed by Whitekid Techzw x Sancho Tech\n\nSearch, AI Mode, tabs, a download manager with pause and install, and more in one app.")
                     .setPositiveButton("OK", null).show()
             }
         }.show()
@@ -473,26 +551,6 @@ class MainActivity : AppCompatActivity() {
         AlertDialog.Builder(this).setTitle("History")
             .setItems(list.map { it.title.ifBlank { it.url }.take(60) }.toTypedArray()) { _, i -> itemActions(list[i], false) }
             .setNeutralButton("Clear all") { _, _ -> bstore.clearHistory(); Toast.makeText(this, "History cleared", Toast.LENGTH_SHORT).show() }
-            .setNegativeButton("Close", null).show()
-    }
-
-    private fun showDownloads() {
-        val dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
-        val files = dir?.listFiles()?.filter { it.isFile }?.sortedByDescending { it.lastModified() } ?: emptyList()
-        if (files.isEmpty()) {
-            Toast.makeText(this, "No downloads yet", Toast.LENGTH_SHORT).show()
-            return
-        }
-        AlertDialog.Builder(this).setTitle("Downloads")
-            .setItems(files.map { it.name + "  (" + (it.length() / 1024) + " KB)" }.toTypedArray()) { _, i ->
-                val f = files[i]
-                val isApk = f.name.endsWith(".apk", true)
-                AlertDialog.Builder(this).setTitle(f.name.take(60))
-                    .setItems(arrayOf(if (isApk) "Install" else "Open", "Delete")) { _, w ->
-                        if (w == 0) { if (isApk) installApk(f) else openFile(f) }
-                        else { f.delete(); Toast.makeText(this, "Deleted", Toast.LENGTH_SHORT).show() }
-                    }.show()
-            }
             .setNegativeButton("Close", null).show()
     }
 
@@ -570,11 +628,13 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        pendingInstall?.let { f -> if (Build.VERSION.SDK_INT < 26 || packageManager.canRequestPackageInstalls()) { pendingInstall = null; installApk(f) } }
+        DownloadEngine.addListener(this)
+        updateStrip()
         web.onResume()
     }
 
     override fun onPause() {
+        DownloadEngine.removeListener(this)
         web.onPause()
         super.onPause()
     }
@@ -583,7 +643,6 @@ class MainActivity : AppCompatActivity() {
         tts?.stop()
         tts?.shutdown()
         tts = null
-        try { unregisterReceiver(dlReceiver) } catch (_: Exception) {}
         tabs.forEach { it.sr.removeView(it.web); it.web.destroy() }
         super.onDestroy()
     }
@@ -647,7 +706,7 @@ class MainActivity : AppCompatActivity() {
     private fun showLinkMenu(link: String) {
         val scheme = Uri.parse(link).scheme
         if (scheme != "http" && scheme != "https") return
-        val items = arrayOf("Open", "Open in new tab", "Open in browser", "Copy link", "Share link")
+        val items = arrayOf("Open", "Open in new tab", "Open in browser", "Copy link", "Download link", "Share link")
         AlertDialog.Builder(this)
             .setTitle(link.take(80))
             .setItems(items) { _, which ->
@@ -660,7 +719,30 @@ class MainActivity : AppCompatActivity() {
                         cm.setPrimaryClip(ClipData.newPlainText("link", link))
                         Toast.makeText(this, "Link copied", Toast.LENGTH_SHORT).show()
                     }
+                    4 -> startDownload(link, null, null, null, null)
                     else -> startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link), null))
+                }
+            }
+            .show()
+    }
+
+    private fun showImageMenu(src: String) {
+        val scheme = Uri.parse(src).scheme
+        if (scheme != "http" && scheme != "https") return
+        val last = Uri.parse(src).lastPathSegment ?: ""
+        val hint = if (last.contains('.')) null else "x-search-image-" + (System.currentTimeMillis() / 1000) + ".jpg"
+        AlertDialog.Builder(this)
+            .setTitle("Image")
+            .setItems(arrayOf("Save image", "Open image in new tab", "Copy image link", "Share image link")) { _, which ->
+                when (which) {
+                    0 -> startDownload(src, null, null, null, hint)
+                    1 -> addTab(src, true)
+                    2 -> {
+                        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        cm.setPrimaryClip(ClipData.newPlainText("link", src))
+                        Toast.makeText(this, "Link copied", Toast.LENGTH_SHORT).show()
+                    }
+                    else -> startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, src), null))
                 }
             }
             .show()
@@ -688,126 +770,93 @@ class MainActivity : AppCompatActivity() {
         web.loadUrl("$siteUrl/")
     }
 
-    // ---- downloads and installs inside the app ----
-    private val dlReceiver = object : BroadcastReceiver() {
-        override fun onReceive(c: Context?, i: Intent?) {
-            val id = i?.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L) ?: return
-            val name = dlNames.remove(id) ?: return
-            onDownloaded(id, name)
-        }
-    }
-
-    private fun startDownload(url: String, ua: String?, disp: String?, mime: String?, nameHint: String?) {
+    // ---- downloads: DownloadEngine does the work (pause / continue / resume); progress shows in the strip and the Downloads screen ----
+    private fun startDownload(url: String, ua: String?, disp: String?, mime: String?, nameHint: String?, title: String? = null, iconUrl: String? = null) {
         var name = nameHint?.takeIf { it.isNotBlank() } ?: URLUtil.guessFileName(url, disp, mime)
         name = name.replace(Regex("[^A-Za-z0-9._ ()-]"), "_").take(100)
         val apk = name.endsWith(".apk", true) || mime == "application/vnd.android.package-archive"
         if (apk && !name.endsWith(".apk", true)) name += ".apk"
         val host = Uri.parse(url).host ?: ""
-        val msg = name + "\nfrom " + host + if (apk) "\n\nInstall apps only from sources you trust. Android will ask you to confirm the install." else ""
+        val shown = if (!title.isNullOrBlank()) title + "\n" + name else name
+        val msg = shown + "\nfrom " + host + if (apk) "\n\nInstall apps only from sources you trust. Android will ask you to confirm the install." else ""
         AlertDialog.Builder(this)
             .setTitle(if (apk) "Download and install app?" else "Download file?")
             .setMessage(msg)
-            .setPositiveButton("Download") { _, _ -> enqueue(url, ua, name, mime) }
+            .setPositiveButton("Download") { _, _ -> beginDownload(url, ua, name, mime, title, iconUrl) }
             .setNegativeButton("Cancel", null)
             .show()
     }
 
-    private fun enqueue(url: String, ua: String?, name: String, mime: String?) {
-        try {
-            val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-            val r = DownloadManager.Request(Uri.parse(url))
-                .setTitle(name).setDescription("x-search")
-                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                .setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, name)
-            if (!ua.isNullOrBlank()) r.addRequestHeader("User-Agent", ua)
-            CookieManager.getInstance().getCookie(url)?.let { r.addRequestHeader("Cookie", it) }
-            if (name.endsWith(".apk", true)) r.setMimeType("application/vnd.android.package-archive")
-            else if (!mime.isNullOrBlank()) r.setMimeType(mime)
-            val id = dm.enqueue(r)
-            dlNames[id] = name
-            Toast.makeText(this, "Downloading $name\u2026", Toast.LENGTH_SHORT).show()
-            watchProgress(dm, id)
-        } catch (e: Exception) {
-            Toast.makeText(this, "Couldn't start the download", Toast.LENGTH_LONG).show()
+    private fun beginDownload(url: String, ua: String?, name: String, mime: String?, title: String?, iconUrl: String?) {
+        if (Build.VERSION.SDK_INT >= 33 && !hasPerm(Manifest.permission.POST_NOTIFICATIONS)) {
+            try { notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) } catch (e: Exception) { }
         }
+        val cookie = try { CookieManager.getInstance().getCookie(url) } catch (e: Exception) { null }
+        val d = DownloadEngine.enqueue(url, name, mime, ua, web.url, cookie, title, iconUrl)
+        stripHidden.remove(d.id)
+        Toast.makeText(this, "Downloading $name", Toast.LENGTH_SHORT).show()
+        updateStrip()
     }
 
-    // the thin bar at the top shows download progress
-    private fun watchProgress(dm: DownloadManager, id: Long) {
-        ui.post(object : Runnable {
-            override fun run() {
-                if (!dlNames.containsKey(id)) { bar.visibility = View.GONE; return }
-                dm.query(DownloadManager.Query().setFilterById(id))?.use { c ->
-                    if (c.moveToFirst()) {
-                        val got = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
-                        val total = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
-                        if (total > 0) { bar.visibility = View.VISIBLE; bar.progress = (got * 100 / total).toInt() }
-                    }
-                }
-                ui.postDelayed(this, 600)
-            }
-        })
-    }
+    override fun onDownloadsChanged() { updateStrip() }
 
-    private fun onDownloaded(id: Long, name: String) {
-        bar.visibility = View.GONE
-        val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-        var file: File? = null
-        dm.query(DownloadManager.Query().setFilterById(id))?.use { c ->
-            if (c.moveToFirst()) {
-                val st = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
-                if (st == DownloadManager.STATUS_SUCCESSFUL) {
-                    val local = c.getString(c.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_URI))
-                    file = local?.let { File(Uri.parse(it).path ?: "") }
-                }
-            }
-        }
-        val f = file
-        if (f == null || !f.exists()) {
-            Toast.makeText(this, "Download failed: $name", Toast.LENGTH_LONG).show()
+    /** the strip shows the newest download that is running, paused or failed, or one that just finished */
+    private fun updateStrip() {
+        if (!::dlStrip.isInitialized) return
+        val all = DownloadEngine.list()
+        val d = all.firstOrNull { it.state != DlItem.COMPLETED && it.id !in stripHidden }
+            ?: all.firstOrNull { it.state == DlItem.COMPLETED && it.finished >= sessionStart && it.id !in stripHidden }
+        stripItem = d
+        if (d == null) {
+            dlStrip.visibility = View.GONE
             return
         }
-        if (name.endsWith(".apk", true)) {
-            AlertDialog.Builder(this).setTitle("Downloaded").setMessage("Install $name now?")
-                .setPositiveButton("Install") { _, _ -> installApk(f) }
-                .setNegativeButton("Later", null).show()
+        dlStrip.visibility = View.VISIBLE
+        val f = DownloadEngine.fileOf(d)
+        var meta: ApkMeta? = null
+        if (d.state == DlItem.COMPLETED && d.isApk) {
+            meta = ApkReader.peek(f)
+            if (meta == null) ApkReader.ensure(applicationContext, f) { updateStrip() }
+        }
+        stripTitle.text = meta?.label ?: d.title.ifBlank { d.name }
+        stripInfo.text = Fmt.shortLine(d)
+        val green = Color.parseColor("#22C55E")
+        val purple = Color.parseColor("#8B5CF6")
+        fun paintBtn(label: String, color: Int) {
+            stripBtn.text = label
+            stripBtn.background = GradientDrawable().apply { setColor(color); cornerRadius = dp(20).toFloat() }
+        }
+        when (d.state) {
+            DlItem.DOWNLOADING, DlItem.QUEUED -> paintBtn("Pause", purple)
+            DlItem.PAUSED -> paintBtn("Continue", purple)
+            DlItem.FAILED -> paintBtn("Retry", purple)
+            else -> paintBtn(if (d.isApk) "Install" else "Open", green)
+        }
+        if (d.state == DlItem.COMPLETED) {
+            stripBar.visibility = View.GONE
         } else {
-            AlertDialog.Builder(this).setTitle("Downloaded").setMessage(name)
-                .setPositiveButton("Open") { _, _ -> openFile(f) }
-                .setNegativeButton("Close", null).show()
+            stripBar.visibility = View.VISIBLE
+            if (d.total > 0) {
+                if (stripBar.isIndeterminate) stripBar.isIndeterminate = false
+                stripBar.progress = (d.done * 1000 / d.total).toInt()
+            } else if (d.state == DlItem.DOWNLOADING) {
+                if (!stripBar.isIndeterminate) stripBar.isIndeterminate = true
+            } else {
+                if (stripBar.isIndeterminate) stripBar.isIndeterminate = false
+                stripBar.progress = 0
+            }
         }
     }
 
-    private fun installApk(f: File) {
-        if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
-            pendingInstall = f
-            AlertDialog.Builder(this).setTitle("Allow installs from x-search")
-                .setMessage("Android needs your permission once. Turn on \"Allow from this source\", then come back and the install continues.")
-                .setPositiveButton("Open settings") { _, _ ->
-                    startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
-                }
-                .setNegativeButton("Cancel") { _, _ -> pendingInstall = null }
-                .show()
-            return
-        }
-        try {
-            val uri = FileProvider.getUriForFile(this, "$packageName.files", f)
-            startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
-        } catch (e: Exception) {
-            Toast.makeText(this, "Couldn't start the installer", Toast.LENGTH_LONG).show()
-        }
-    }
-
-    private fun openFile(f: File) {
-        try {
-            val ext = MimeTypeMap.getFileExtensionFromUrl(f.name)
-            val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext.lowercase()) ?: "*/*"
-            val uri = FileProvider.getUriForFile(this, "$packageName.files", f)
-            startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
-        } catch (e: Exception) {
-            Toast.makeText(this, "No app can open this file", Toast.LENGTH_SHORT).show()
+    private fun onStripButton() {
+        val d = stripItem ?: return
+        when (d.state) {
+            DlItem.DOWNLOADING, DlItem.QUEUED -> DownloadEngine.pause(d)
+            DlItem.PAUSED, DlItem.FAILED -> {
+                val cookie = try { CookieManager.getInstance().getCookie(d.url) } catch (e: Exception) { null }
+                DownloadEngine.resume(d, cookie)
+            }
+            else -> startActivity(DownloadsActivity.intentFor(this, if (d.isApk) "install" else "open", d.id))
         }
     }
 
@@ -852,6 +901,25 @@ class MainActivity : AppCompatActivity() {
                 if (sc != "https" && sc != "http") return@runOnUiThread
                 startDownload(u, null, null, null, name)
             }
+        }
+
+        /** like download(), plus the app's name and icon so the Downloads screen can show them while it downloads */
+        @JavascriptInterface
+        fun downloadApp(url: String?, name: String?, title: String?, icon: String?) {
+            val u = url ?: return
+            runOnUiThread {
+                if (!onSite()) return@runOnUiThread
+                val sc = Uri.parse(u).scheme
+                if (sc != "https" && sc != "http") return@runOnUiThread
+                val ic = icon?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
+                startDownload(u, null, null, null, name, title, ic)
+            }
+        }
+
+        /** open the Downloads screen */
+        @JavascriptInterface
+        fun openDownloads() {
+            runOnUiThread { if (onSite()) startActivity(Intent(this@MainActivity, DownloadsActivity::class.java)) }
         }
 
         /** the AI commands and models bundled in the app (JSON) */

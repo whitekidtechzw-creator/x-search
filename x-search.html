@@ -1480,7 +1480,8 @@ async function installList(name,box,tok){
  const d=h('div','pn');d.appendChild(h('h2',null,'Install '+name+' here'));const inApp=!!(window.XSApp&&window.XSApp.download);
  j.apps.forEach(a=>{const r=h('div','ins');r.appendChild(lgImg(a.icon,44));const m=h('div','m');m.appendChild(h('b',null,a.name));
   const tr=a.rank==='TRUSTED';m.appendChild(h('small',null,[a.ver,fmtMB(a.size),a.downloads?Math.round(a.downloads/1000).toLocaleString()+'k downloads':'',tr?'\u2705 scanned: trusted':'\u26a0 not verified'].filter(Boolean).join(' \u00b7 ')));r.appendChild(m);
-  const b=h('button','btn',inApp?'Install':'Download');b.onclick=()=>{const fn=(a.pkg||a.name).replace(/[^A-Za-z0-9._-]/g,'_')+(a.ver?'-'+a.ver.replace(/[^A-Za-z0-9._-]/g,''):'')+'.apk';if(inApp)window.XSApp.download(a.url,fn);else window.open(a.url,'_blank','noopener')};r.appendChild(b);d.appendChild(r)});
+  const b=h('button','btn',inApp?'Install':'Download');b.onclick=()=>{const fn=(a.pkg||a.name).replace(/[^A-Za-z0-9._-]/g,'_')+(a.ver?'-'+a.ver.replace(/[^A-Za-z0-9._-]/g,''):'')+'.apk';if(inApp){if(window.XSApp.downloadApp)window.XSApp.downloadApp(a.url,fn,a.name||'',a.icon||'');else window.XSApp.download(a.url,fn)}else window.open(a.url,'_blank','noopener')};r.appendChild(b);d.appendChild(r)});
+ if(inApp&&window.XSApp.openDownloads){const mb=h('button','btn','\ud83d\udce5 My downloads');mb.style.margin='4px 18px 12px';mb.onclick=()=>window.XSApp.openDownloads();d.appendChild(mb)}
  d.appendChild(h('div','warn','From the Aptoide catalogue. Prefer the official store for banking, ID and payment apps. Android asks you to confirm every install.'));box.appendChild(d)}
 
 /* ---------- home page extras: AI Mode / Create shortcuts, followed teams, trending (like Bing) ---------- */

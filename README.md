@@ -1,91 +1,306 @@
-# x-search
+<div align="center">
 
-Website (`x-search.html`, `server.js`) + Android app (`android/`).
+<img src="https://capsule-render.vercel.app/api?type=waving&height=210&color=0:050816,45:1536A8,100:8B5CF6&text=x-search&fontColor=FFFFFF&fontSize=62&fontAlignY=38&desc=Search%20Beyond%20Limits%20%E2%9C%A6%20AI%20%E2%80%A2%20Web%20%E2%80%A2%20Browser&descAlignY=60&descSize=16" width="100%" alt="x-search banner"/>
 
-## Get the app (no Android Studio needed)
-1. Put everything in this zip into your GitHub repo, keeping the `android/` and `.github/` folders.
-2. GitHub > **Actions** > **Build Android app** > **Run workflow**.
-3. When it finishes, open the repo's **Releases** page and download **x-search.apk** (a signed release build),
-   then install it (allow "install unknown apps" for your browser/files app when asked).
-   If an older debug version is installed, uninstall it first: the signing key is different.
+### ⚡ A smarter search experience. A powerful AI companion. A browser in your pocket.
 
-Links to your site open in the app, and so do links inside it. Long-press a link for open / browser / copy / share.
-Redeploy `server.js` on Render so `/.well-known/assetlinks.json` is live; that lets Android verify the app for your site's links.
+<p>
+  <a href="https://x-search-lfjm.onrender.com/"><img src="https://img.shields.io/badge/🚀_LAUNCH_x--search-LIVE-7C3AED?style=for-the-badge&labelColor=080B16" alt="Launch x-search"></a>
+  <img src="https://img.shields.io/badge/Platform-Web%20%7C%20Android-2563EB?style=for-the-badge&labelColor=080B16" alt="Platforms">
+  <img src="https://img.shields.io/badge/AI-Powered-06B6D4?style=for-the-badge&labelColor=080B16" alt="AI powered">
+</p>
 
-## x-AI (offline assistant)
-Menu > **x-AI assistant**, or type `@ai your question` in the search box. It runs on the phone with no API and no internet:
-maths, unit conversion, dates and time zones, notes and tasks ("remind me to ..."), search across your own notes/bookmarks/history,
-text tools (summarize, word count, base64), number tools, dice/coin/pick, passwords, and shortcuts like "images of lions".
-It is rule-based, not a large language model. Math and unit answers also appear as a card on the search page.
-Settings > **Backup & restore** copies/restores your notes, tasks, bookmarks and history.
+<p><b>Developed by Whitekid Techzw × Sancho Tech</b></p>
 
-## Google-style extras
-- **Knowledge panel** (Wikipedia summary, photo and link) for people, places and things.
-- **Translate** in the search box: `translate good morning to french`, `thank you in shona`.
-- **Graphs**: `graph x^2`, `plot sin(x) from -6 to 6`, `y = 2x + 1`.
-- **Maps tab** shows an OpenStreetMap map (`map of harare`); the **More** tab links to Scholar, Shopping, Flights, Trends, Lens, Wolfram Alpha, arXiv, PubMed and more.
-- **Stopwatch**, **colour picker** (`color picker`, `#ff8800`) and **moon phase**.
-The panel, translate and map cards use free public services (Wikipedia, MyMemory, OpenStreetMap), so they need internet and can be rate-limited.
+<a href="https://x-search-lfjm.onrender.com/">🌐 Open the live application</a>
 
-## AI inside the APK (v1.4)
-The app now carries its own copy of the AI engine (`AiEngine.kt`), so answers still work when your Render server is asleep, busy or its AI route is down.
-The website tries `/api/ai` first (15 s), then falls back to the engine inside the app. All commands, system prompts and the API list live in
-`ai-models.json` (bundled in the APK under `android/app/src/main/assets/`). To add or remove an API or model, edit `tools/gen-ai-models.js`,
-run `node tools/gen-ai-models.js`, and rebuild. The server also lists models at `GET /api/ai/models`.
-Models/modes: Auto, AI, ChatGPT, Gemini, Claude, DeepSeek, Grok, LLaMA, Mistral, Qwen, Copilot, Blackbox, Code, Maths, Explain, Write, Summarise, Fix grammar, Translate, Recipe, Email, Poem, Story, Plan, Anime.
-Read an answer aloud with the **Read aloud** button (uses the phone's text-to-speech, app only).
+</div>
 
-## AI Overview (beyond Google)
-Question-style searches show an **AI Overview** card. Settings > **AI Overview (auto)** makes it answer automatically; otherwise it waits for your tap.
-Unlike Google you see which engine answered, can **ask another model** (Gemini, ChatGPT, Claude, DeepSeek, Grok) with one tap to compare, copy, have it read aloud, or continue in chat.
+---
 
-## New in v16 (app 1.7): a full browser app
-Developed by **Whitekid Techzw x Sancho Tech**.
-- **Bottom bar**: back, forward, home, tabs, menu. The phone's back button also goes back through your searches, closes find/fullscreen, then closes the tab.
-- **Real tabs + tabs table**: links that ask for a new window open as a new tab; long-press a link > Open in new tab; tap the tab counter to see all tabs in a grid (tap to switch, ✕ to close, + New tab).
-- **Menu**: new tab, find in page, desktop site, bookmark, bookmarks, history, downloads, summarize this page (AI), translate this page, share, open in browser, print / save as PDF, block ads & trackers (on by default, counts what it blocked), About.
-- **Fullscreen video**, pull-to-refresh per tab, and downloads/installs as before.
-- **AI answer in every search**: an AI Mode card sits at the top of results (on by default, Settings > AI answer in results). Ask follow-ups right there, switch model, ask the Council, or open full AI Mode with the conversation carried over. Single-word searches show an "Ask AI" button instead of auto-answering. In the app, when the server's hourly limit is reached the on-phone engine takes over.
-- **Tables and formatting in AI answers** (markdown tables, lists, headings, bold, links).
-- **← button** on the web page and browser/phone back now step through your searches.
+## ✨ About x-search
 
-## New in v15 (app 1.6)
-- **Team cards like Google**: search `real madrid`, `arsenal`, `man utd`... for the team's standing, **Follow**, Overview / Matches / Table / Squad tabs, last result with scorers and red cards, next match and a highlights button. Followed teams appear on the home page. Data: ESPN's public feed (`sports.js`, no key, ~15 leagues, soccer only, can lag behind live play).
-- **AI Mode** tab (first tab, like Google): just type, no commands. Keeps the conversation, pick Auto / Gemini / ChatGPT / Claude / DeepSeek / Grok / Council. Also on the home page.
-- **Create** tab (like Bing Image Creator): describe a picture, get 4 AI images (free Pollinations generator), save them.
-- **Install apps inside the app**: the Apps tab and app searches list apps from the Aptoide catalogue with an **Install** button. The APK downloads inside x-search (progress bar + notification) and then opens Android's installer. First time, Android asks you to allow installs from x-search. Any `.apk` link you tap in the in-app browser is handled the same way.
-- **Links open inside the app**: a slim bar (✕, address, ⋮ menu with open in browser / copy / share) shows while you are on another site.
-- **Bing-style extras**: Trending on the web (home page, from Wikipedia's most-read pages; Settings to switch off) and Daily wallpaper (Bing image of the day, Settings > Daily wallpaper, off by default).
+**x-search** is a feature-packed search platform designed to bring web discovery, AI assistance, sports information, useful tools and browser features into one experience.
 
-## Features Google doesn't have
-- **Site rules** (your own ranking): on any web result tap 🚫 to never see that site again, or ⬆ to always rank it first. Settings > **Site rules** lists and undoes them. Stored only on your device.
-- **Summarize any page**: tap 📝 on a result, or search `summarize https://example.com/article`. The server reads the public page (`reader.js`, blocked from local/private addresses) and the AI gives bullet points. It uses the start of long pages, and says so.
-- **AI Council**: search `council is intermittent fasting safe?` or tap **Ask the Council** under an AI Overview. Gemini, ChatGPT and DeepSeek answer side by side, then a consensus notes where they disagree. One question uses about 4 of your hourly AI requests (`AI_RATE_PER_HOUR`).
-- **No tracking, no ads, no account**: searches and rules stay on your device; `!yt`, `!w`, `!gh` bangs jump straight to other sites.
+Search the web, explore images and videos, catch up with news, ask AI questions, follow football teams, create AI images and browse websites — all from one clean interface.
 
-## More answer cards (free, no keys)
-`bitcoin` / `eth price` (CoinGecko), `country kenya` / `capital of japan` (REST Countries), `sunrise in harare`, `air quality in lusaka`, `earthquakes`, `my ip`.
-These join weather, currency, definitions, translate, graphs, maps, knowledge panel, timers, colour picker and moon phase.
+The project includes a responsive web application and a dedicated Android app with native browser capabilities.
 
-## Home page
-- Shortcut tiles like the Huawei browser (Google, Gmail, Maps, YouTube, AppGallery, Huawei Cloud, Herald, NewsDay, ZimLive...). Long-press a tile to remove it, tap + to add your own. If you customised your tiles before, use Settings > Reset shortcuts to get the new set.
-- News cards with photos: **Zimbabwe** (live RSS from MyZimbabwe, Financial Gazette, Herald, NewsDay, ZimLive, NewZimbabwe, Chronicle, ZimEye) or **World**. Cached for 15 minutes on the server. Edit `ZW_FEEDS` in `server.js` to add or remove sources.
+---
 
-## Online AI
-Open questions in the x-AI chat (menu > x-AI assistant, or `@ai ...`) and the **Ask AI** button on question-style searches go to `POST /api/ai` (`ai.js`).
-It tries your own key first, then free public engines (Pollinations, Grok, Gemini and others) until one gives a real answer.
-Chat has a model/mode picker (ChatGPT, Gemini, Claude, DeepSeek, Grok, LLaMA, Mistral, Qwen, Code, Maths, Explain, Write, Summarise, Fix grammar, Translate, Recipe, Email, Poem, Story, Plan) and `/gemini ...`-style prefixes.
+## 🌌 Features
 
-Set these in Render > Environment (all optional, but the first makes it far more reliable):
-- `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`: any OpenAI-compatible service, e.g. Groq (`https://api.groq.com/openai/v1`, `llama-3.1-8b-instant`), OpenRouter (`https://openrouter.ai/api/v1`) or Gemini (`https://generativelanguage.googleapis.com/v1beta/openai/`, `gemini-2.0-flash`).
-- `AI_RATE_PER_HOUR`: questions per visitor per hour (default 40), so strangers can't burn your key.
-- Extras, skipped when unset: `PAXSENIX_API_KEY` + `PAXSENIX_URL`, `GIFTED_TECH_API`, `NEXRAY_API`, `ELITE_API`, `KNIGHT_API_KEY`.
+### 🔎 Smart Search
+- Search the web, images, news and videos.
+- Search suggestions and quick search shortcuts.
+- Search filters for recent content.
+- Search result caching to reduce repeated API requests.
+- Site ranking controls: block unwanted domains or promote preferred sites.
+- Quick bangs such as `!yt`, `!w` and `!gh`.
 
-Privacy: without your own key, questions are sent to free third-party endpoints that can be slow, change or disappear, and may log what you send. Settings > **Online AI** switches it off. The offline x-AI skills (maths, units, notes...) never use it.
+### 🤖 x-AI — Your AI Assistant
+- AI chat with selectable models and modes.
+- AI Overview cards for question-style searches.
+- Ask different models and compare their responses.
+- AI Council: compare answers from multiple AI engines and view a consensus.
+- Summarise public web pages into key points.
+- Continue conversations and ask follow-up questions.
+- Read AI answers aloud in the Android app.
+- Optional custom OpenAI-compatible API configuration.
 
-Or open the `android/` folder in Android Studio and press Run.
+Available model and task modes include ChatGPT, Gemini, Claude, DeepSeek, Grok, LLaMA, Mistral, Qwen, Copilot, Blackbox, coding, maths, explaining, writing, summarising, translation and more. Availability depends on the configured providers.
 
-The app loads `https://x-search-lfjm.onrender.com`. To point it elsewhere, change `siteUrl` in `android/app/build.gradle.kts`.
+### 📱 Android Browser
+- Full-screen Android app experience.
+- Multiple tabs with a tab overview.
+- Back, forward, home and refresh controls.
+- Desktop-site mode and find-in-page.
+- Bookmarks, browsing history and downloads.
+- Open links inside x-search or in an external browser.
+- Full-screen video support.
+- Print pages or save them as PDF.
+- Built-in ad and tracker blocking.
+- Share text or links into x-search.
+- Native voice search and Android text-to-speech.
+- Long-press a link to open, copy, share or download it; long-press an image to save it.
+- Copy the page link and clear history, cookies and cache from the menu.
 
-## Keys (on Render)
-`GOOGLE_API_KEY` (+ optional `GOOGLE_CX`) or `BRAVE_API_KEY` turn on live results, videos, images and news.
+### 📥 Download Manager & APK Installer (Android)
+- Downloads run inside x-search and keep going in the background, with a progress notification.
+- A strip above the navigation bar shows the app being downloaded, the **MB downloaded**, speed and time left, with **Pause** and **Continue** buttons.
+- The **Downloads** screen lists every download with the app's name and icon, a progress bar, **Pause / Continue**, **Cancel** and, when finished, an **Install** button.
+- Downloads resume from where they stopped, even after the connection drops or the app is closed.
+- Finished APKs show the real app name, icon and version read from the file. Already-installed apps show **Open**, newer versions show **Update**.
+- Safety checks: the downloaded file is verified to be a real APK, and web pages posing as APK links are rejected.
+- File details with SHA-256, share a file, copy the download link, save a copy to the phone's Downloads folder, or paste any link to download it.
+- Optional: delete the installer automatically after the app is installed.
+
+### ⚽ Football & Sports
+- Search supported football teams.
+- Team overview, fixtures, results and league tables.
+- Squad information and team-following shortcuts.
+- Match details, scorers and selected match events.
+- Followed teams can appear on the home page.
+
+*Sports coverage is based on the available public ESPN feed and may not always reflect live updates.*
+
+### 🎨 AI Image Creation
+- Generate images from text prompts.
+- Create multiple image results.
+- Save generated images to your device.
+
+### 🧰 Extra Tools & Answer Cards
+- Knowledge panels for people, places and things.
+- Translation shortcuts.
+- Graphs and mathematical plots.
+- Maps powered by OpenStreetMap.
+- Weather, currency and other information cards.
+- Definitions, country information and cryptocurrency prices.
+- Stopwatch, colour picker and moon phase.
+- Links to research and discovery services, including Scholar, Shopping, Flights, Trends, Lens, Wolfram Alpha, arXiv and PubMed.
+
+### 🇿🇼 Zimbabwe & World News
+- Zimbabwe news from configured RSS sources.
+- World news discovery.
+- News cards with available images.
+- Cached news feeds to reduce repeated requests.
+
+### 🔐 Personalisation & Privacy
+- No account is required for the core search experience.
+- Bookmarks, history, notes and site rules are stored on the device.
+- Backup and restore for supported personal data.
+- Settings to control features such as Online AI, AI Overview and daily wallpaper.
+- Server-side request limits and caching help protect API quotas.
+
+**Privacy note:** When Online AI is enabled, prompts may be sent to configured or public third-party AI providers. Those providers may process or retain submitted content under their own policies. Disable Online AI in settings if you do not want to use those online services. Offline x-AI utilities do not require an internet connection.
+
+---
+
+## 🚀 Try x-search
+
+<div align="center">
+
+<a href="https://x-search-lfjm.onrender.com/">
+  <img src="https://img.shields.io/badge/OPEN_x--search_NOW-Launch%20Application-8B5CF6?style=for-the-badge&logo=googlechrome&logoColor=white&labelColor=080B16" alt="Open x-search">
+</a>
+
+**Live website:** https://x-search-lfjm.onrender.com/
+
+</div>
+
+---
+
+## 🛠️ Technology
+
+| Component | Technology |
+|---|---|
+| Web interface | HTML, CSS and JavaScript |
+| Backend | Node.js and Express |
+| Android application | Kotlin |
+| Android browser | Android WebView |
+| Android downloads | Resumable HTTP downloads (range requests) with a foreground service |
+| Android build | Gradle |
+| Football data | ESPN public feeds |
+| Search providers | Google Programmable Search or Brave Search |
+| AI integrations | Configurable AI providers and model endpoints |
+| Maps | OpenStreetMap |
+| News | RSS feeds |
+
+---
+
+## ⚙️ Run Locally
+
+### Requirements
+- Node.js 18 or newer
+- npm
+- An internet connection
+- Search provider API credentials for live search results
+
+### 1. Clone the repository
+
+```bash
+git clone YOUR_REPOSITORY_URL
+cd x-search
+```
+
+### 2. Install dependencies
+
+```bash
+npm install
+```
+
+### 3. Configure environment variables
+
+Create a `.env` file only if your deployment setup loads it, or set the variables in your terminal/hosting dashboard.
+
+```env
+PORT=3000
+
+# Choose Google Programmable Search or Brave Search
+GOOGLE_API_KEY=your_google_api_key
+GOOGLE_CX=your_google_search_engine_id
+BRAVE_API_KEY=your_brave_api_key
+
+# Optional OpenAI-compatible AI provider
+AI_API_KEY=your_ai_api_key
+AI_BASE_URL=https://your-provider.example/v1
+AI_MODEL=your_model_name
+
+# Optional AI request limit per visitor per hour
+AI_RATE_PER_HOUR=40
+```
+
+Use either `GOOGLE_API_KEY` or `BRAVE_API_KEY` to enable live search. Google is used when its key is configured; Brave is the fallback when no Google key is set. `GOOGLE_CX` is optional if the server's configured default search engine ID is suitable.
+
+Keep API keys private. Never commit real credentials to a public repository.
+
+### 4. Start the server
+
+```bash
+npm start
+```
+
+Open:
+
+```text
+http://localhost:3000
+```
+
+---
+
+## ☁️ Deployment on Render
+
+1. Push the project files to a GitHub repository.
+2. Open Render and create a **New Web Service**.
+3. Connect your repository.
+4. Set the runtime to **Node**.
+5. Set the build command:
+
+   ```bash
+   npm install
+   ```
+
+6. Set the start command:
+
+   ```bash
+   npm start
+   ```
+
+7. Add the required environment variables in Render's **Environment** settings.
+8. Deploy the service.
+
+The live x-search deployment is:
+
+**https://x-search-lfjm.onrender.com/**
+
+---
+
+## 📦 Build the Android APK
+
+You can build the Android release through GitHub Actions without installing Android Studio locally.
+
+1. Push the project, including the `android/` and `.github/workflows/` folders, to GitHub.
+2. Open your repository's **Actions** tab.
+3. Select **Build Android app**.
+4. Press **Run workflow**.
+5. Wait for the workflow to finish.
+6. Open the repository's **Releases** page and download `x-search.apk`.
+7. Install the APK on your Android device. Android may ask you to allow installation from your browser or file manager.
+
+You can also open the `android/` folder in Android Studio and run the app from there.
+
+The Android app is configured to load the current x-search website. If you deploy your own copy, update the `SITE_URL` configuration in `android/app/build.gradle.kts` before building.
+
+---
+
+## 🔑 Search & AI Configuration
+
+| Variable | Purpose |
+|---|---|
+| `GOOGLE_API_KEY` | Enables Google Programmable Search |
+| `GOOGLE_CX` | Google Programmable Search Engine ID |
+| `BRAVE_API_KEY` | Enables Brave Search fallback |
+| `AI_API_KEY` | Optional key for an OpenAI-compatible AI service |
+| `AI_BASE_URL` | Base URL for the AI provider |
+| `AI_MODEL` | Model name used by the configured provider |
+| `AI_RATE_PER_HOUR` | Per-visitor hourly AI request limit |
+| `PORT` | Port used by the Node.js server |
+
+Additional optional integrations are supported by the project code. Configure their credentials in your hosting environment when needed.
+
+---
+
+## 🤝 Credits
+
+| Contributor | Contribution |
+|---|---|
+| **Whitekid Techzw** | Developer / project creator |
+| **Sancho Tech** | Development collaboration |
+
+Built with a combination of open technologies and external services. Names and services mentioned in this README belong to their respective owners.
+
+---
+
+## 💡 Project Vision
+
+x-search is built around one idea:
+
+> **One search. More answers. More possibilities.**
+
+The goal is to keep improving the experience with smarter discovery, useful AI tools, a capable Android browser and features that make everyday browsing easier.
+
+---
+
+<div align="center">
+
+<img src="https://capsule-render.vercel.app/api?type=rect&height=2&color=0:06B6D4,50:8B5CF6,100:EC4899" width="100%" alt="gradient divider"/>
+
+### ⚡ x-search — Search Beyond Limits
+
+**Created by Whitekid Techzw × Sancho Tech**
+
+<a href="https://x-search-lfjm.onrender.com/">VISIT x-search</a>
+
+<sub>Made with passion, code and ambition. ✦</sub>
+
+</div>
