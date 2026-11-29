@@ -142,6 +142,10 @@ async function braveSearch(type, q, offset, lat, lon, tf) {
   return (type === 'web' ? ((j.web && j.web.results) || []) : (j.results || [])).map(x => bNorm(type, x));
 }
 
+const sports = require('./sports'), extras = require('./extras');
+app.get('/api/team', sports.teamRoute);
+app.get('/api/apps', extras.appsRoute);
+app.get('/api/wallpaper', extras.wallpaperRoute);
 app.get('/api/search', async (req, res) => {
   if (!GKEY && !BKEY) return res.status(503).json({ error: 'no_key' });
   const type = EP[req.query.type] ? req.query.type : 'web';

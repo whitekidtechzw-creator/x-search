@@ -39,6 +39,24 @@ Read an answer aloud with the **Read aloud** button (uses the phone's text-to-sp
 Question-style searches show an **AI Overview** card. Settings > **AI Overview (auto)** makes it answer automatically; otherwise it waits for your tap.
 Unlike Google you see which engine answered, can **ask another model** (Gemini, ChatGPT, Claude, DeepSeek, Grok) with one tap to compare, copy, have it read aloud, or continue in chat.
 
+## New in v16 (app 1.7): a full browser app
+Developed by **Whitekid Techzw x Sancho Tech**.
+- **Bottom bar**: back, forward, home, tabs, menu. The phone's back button also goes back through your searches, closes find/fullscreen, then closes the tab.
+- **Real tabs + tabs table**: links that ask for a new window open as a new tab; long-press a link > Open in new tab; tap the tab counter to see all tabs in a grid (tap to switch, ✕ to close, + New tab).
+- **Menu**: new tab, find in page, desktop site, bookmark, bookmarks, history, downloads, summarize this page (AI), translate this page, share, open in browser, print / save as PDF, block ads & trackers (on by default, counts what it blocked), About.
+- **Fullscreen video**, pull-to-refresh per tab, and downloads/installs as before.
+- **AI answer in every search**: an AI Mode card sits at the top of results (on by default, Settings > AI answer in results). Ask follow-ups right there, switch model, ask the Council, or open full AI Mode with the conversation carried over. Single-word searches show an "Ask AI" button instead of auto-answering. In the app, when the server's hourly limit is reached the on-phone engine takes over.
+- **Tables and formatting in AI answers** (markdown tables, lists, headings, bold, links).
+- **← button** on the web page and browser/phone back now step through your searches.
+
+## New in v15 (app 1.6)
+- **Team cards like Google**: search `real madrid`, `arsenal`, `man utd`... for the team's standing, **Follow**, Overview / Matches / Table / Squad tabs, last result with scorers and red cards, next match and a highlights button. Followed teams appear on the home page. Data: ESPN's public feed (`sports.js`, no key, ~15 leagues, soccer only, can lag behind live play).
+- **AI Mode** tab (first tab, like Google): just type, no commands. Keeps the conversation, pick Auto / Gemini / ChatGPT / Claude / DeepSeek / Grok / Council. Also on the home page.
+- **Create** tab (like Bing Image Creator): describe a picture, get 4 AI images (free Pollinations generator), save them.
+- **Install apps inside the app**: the Apps tab and app searches list apps from the Aptoide catalogue with an **Install** button. The APK downloads inside x-search (progress bar + notification) and then opens Android's installer. First time, Android asks you to allow installs from x-search. Any `.apk` link you tap in the in-app browser is handled the same way.
+- **Links open inside the app**: a slim bar (✕, address, ⋮ menu with open in browser / copy / share) shows while you are on another site.
+- **Bing-style extras**: Trending on the web (home page, from Wikipedia's most-read pages; Settings to switch off) and Daily wallpaper (Bing image of the day, Settings > Daily wallpaper, off by default).
+
 ## Features Google doesn't have
 - **Site rules** (your own ranking): on any web result tap 🚫 to never see that site again, or ⬆ to always rank it first. Settings > **Site rules** lists and undoes them. Stored only on your device.
 - **Summarize any page**: tap 📝 on a result, or search `summarize https://example.com/article`. The server reads the public page (`reader.js`, blocked from local/private addresses) and the AI gives bullet points. It uses the start of long pages, and says so.

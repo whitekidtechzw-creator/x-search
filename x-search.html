@@ -260,6 +260,22 @@ mark.fm{background:#ffd54a;color:#000;border-radius:3px}mark.fm.cur{background:#
 dialog textarea.bk{min-height:90px;font:12px/1.4 ui-monospace,monospace}
 .kp{display:flex;gap:14px;padding:14px 18px;align-items:flex-start}.kpi{width:96px;height:96px;object-fit:cover;border-radius:12px;flex:none}.kpt{font-size:15px;line-height:1.5}.kpt .go{display:inline-block;margin-top:8px}
 .fh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fh h3{margin-right:auto}.fc{border:1px solid var(--bd);background:none;color:var(--mut);border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer}.fc.on{background:var(--ac);border-color:var(--ac);color:#fff}
+
+.tcp{display:flex;gap:8px;flex-wrap:wrap;padding:6px 18px 12px}.tcp button{border:1px solid var(--bd);background:var(--bg2);color:inherit;border-radius:999px;padding:8px 16px;font:inherit;cursor:pointer}.tcp button.on{background:var(--ac,#6F5BFF);color:#fff;border-color:transparent}
+.mrow{display:flex;align-items:center;gap:8px;padding:8px 18px;border-top:1px solid var(--bd);font-size:14px}.mrow .tm{flex:1;display:flex;align-items:center;gap:8px;min-width:0}.mrow .tm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mrow .sc{font-weight:600;min-width:46px;text-align:center}
+.mc{margin:0 18px 14px;border-radius:16px;background:var(--bg2);padding:14px}.mc .top{display:flex;justify-content:space-between;font-size:13px;opacity:.8}.mc .mid{display:flex;align-items:center;justify-content:space-around;padding:14px 0 8px;text-align:center}.mc .mid .sc{font-size:38px;font-weight:600;white-space:nowrap}.mc .mid .tn{width:34%;font-size:14px}
+.mc .ev{display:grid;grid-template-columns:1fr 26px 1fr;gap:4px 6px;font-size:13px;border-top:1px solid var(--bd);padding-top:10px;margin-top:6px}.mc .ev .r{text-align:right}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}.tbl td,.tbl th{padding:7px 6px;text-align:center;border-top:1px solid var(--bd)}.tbl td.n{text-align:left}.tbl tr.me{font-weight:700;background:var(--bg2)}
+.amsg{padding:10px 14px;margin:8px 18px;border-radius:14px;max-width:92%;word-break:break-word}.amsg.u{background:var(--bg2);margin-left:auto;white-space:pre-wrap}.amsg.a{border:1px solid var(--bd)}
+.aib{display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--bd);align-items:flex-end}.aib textarea{flex:1;border:1px solid var(--bd);background:var(--bg2);color:inherit;border-radius:16px;padding:10px 14px;font:inherit;resize:none;max-height:120px}
+.cg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:0 18px 14px}.cg .ci{position:relative;border-radius:12px;overflow:hidden;background:var(--bg2);aspect-ratio:1}.cg img{width:100%;height:100%;object-fit:cover;display:block}.cg .cb{position:absolute;left:6px;right:6px;bottom:6px;display:flex;gap:6px;justify-content:flex-end}
+.ins{display:flex;align-items:center;gap:10px;padding:10px 18px;border-top:1px solid var(--bd)}.ins img{width:44px;height:44px;border-radius:10px;background:var(--bg2)}.ins .m{flex:1;min-width:0}.ins .m b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ins .m small{opacity:.7}
+body.wp:not(.r){background:transparent!important;color:#fff}body.wp:not(.r) .fx{display:none}
+body.wp:not(.r)::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(rgba(0,0,0,.4),rgba(0,0,0,.4)),var(--wpu) center/cover no-repeat}
+#wpc{position:fixed;left:12px;bottom:10px;font-size:12px;color:#fff;background:rgba(0,0,0,.45);padding:4px 10px;border-radius:999px;max-width:80vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;z-index:5}body.r #wpc{display:none}
+#bk{display:none}body.r #bk{display:inline-flex}
+#credit{text-align:center;font-size:12px;opacity:.75;padding:26px 12px 34px}#credit b{font-weight:600}body.wp:not(.r) #credit{color:#fff}
+.tbl th{background:var(--bg2)}
 </style>
 </head>
 <body>
@@ -267,6 +283,7 @@ dialog textarea.bk{min-height:90px;font:12px/1.4 ui-monospace,monospace}
 <div id="top">
 <div class="util">
 <span class="pvb" id="pvb">Private</span>
+<button class="ic" id="bk" title="Back" aria-label="Back">←</button>
 <button class="ic bmb" id="bm" title="Bookmark this search" aria-label="Bookmark">☆</button>
 <button class="ic" id="mn" title="Menu" aria-label="Menu">⋮</button>
 <div class="mnu" id="mnu"></div>
@@ -307,6 +324,7 @@ dialog textarea.bk{min-height:90px;font:12px/1.4 ui-monospace,monospace}
 <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" id="pn">Not now</button><button class="go" style="border:0;cursor:pointer;font:inherit;font-weight:600" id="pa">Allow all</button></div>
 </dialog>
 
+<div id="credit">Developed by <b>Whitekid Techzw</b> x <b>Sancho Tech</b></div>
 <script>
 const $=id=>document.getElementById(id);
 const h=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
@@ -338,7 +356,7 @@ brave:{n:'Brave',web:'https://search.brave.com/search?q=%s',images:'https://sear
 };
 const FIX={maps:'https://www.openstreetmap.org/search?query=%s',youtube:'https://www.youtube.com/results?search_query=%s',wiki:'https://en.wikipedia.org/w/index.php?search=%s',code:'https://github.com/search?q=%s',so:'https://stackoverflow.com/search?q=%s'};
 const BANG={g:['google','web'],yt:['','youtube'],w:['','wiki'],gh:['','code'],maps:['','maps'],so:['','so'],img:['','images'],news:['','news']};
-const CATS=[['all','All'],['apps','Apps'],['images','Images'],['videos','Videos'],['news','News'],['maps','Maps'],['more','More']];
+const CATS=[['aimode','\u2728 AI Mode'],['all','All'],['apps','Apps'],['images','Images'],['videos','Videos'],['news','News'],['create','Create'],['maps','Maps'],['more','More']];
 const LINKS=[['YouTube','https://www.youtube.com'],['GitHub','https://github.com'],['Wikipedia','https://www.wikipedia.org'],['Reddit','https://www.reddit.com'],['Maps','https://maps.google.com'],['Stack Overflow','https://stackoverflow.com'],['Hacker News','https://news.ycombinator.com']];
 const APPSL=[['Mail','https://mail.google.com'],['Drive','https://drive.google.com'],['Maps','https://maps.google.com'],['YouTube','https://www.youtube.com'],['Calendar','https://calendar.google.com'],['Photos','https://photos.google.com'],['Docs','https://docs.google.com'],['Translate','https://translate.google.com'],['News','https://news.google.com']];
 const TRY=['whatsapp app download','tiktok apk','champions league table','25 km to mi','15% of 240','time in tokyo','lion photos','best free vpn app'];
@@ -375,7 +393,7 @@ const STORES=[
 ['Aptoide','Alternative app store','https://duckduckgo.com/?q=site%3Aaptoide.com+%s',0]
 ];
 
-const st={cat:'all',q:'',tok:0,tf:''};
+const st={cat:'all',q:'',tok:0,tf:'',blank:null};
 const q=$('q'),out=$('out');
 let priv=false;
 const eng=()=>store.get('eng','ddg');
@@ -514,7 +532,7 @@ function appPanel(t,force,tok,sites){
  STORES.forEach(s=>{const a=A(s[2].replace('%s',encodeURIComponent(name)),null);a.className=s[3]?'off':'';a.appendChild(h('b',null,s[0]));a.appendChild(h('small',null,s[1]));g.appendChild(a)});
  d.appendChild(g);
  d.appendChild(h('div','warn','Tip: use the official stores first. Third-party APK sites can host modified files, so check the publisher and scan anything you download.'));
- wrap.appendChild(d);
+ const insb=h('div');wrap.appendChild(insb);installList(name,insb,tok);wrap.appendChild(d);
  // websites that offer it, found live (Apps tab only; the All tab already lists web results)
  const box=h('div');wrap.appendChild(box);
  if(sites)api('web',name+' app download',0).then(r=>{
@@ -618,6 +636,7 @@ function render(){
   const smm=t.match(SUMRE);if(smm){const sb=h('div');out.appendChild(sb);summaryCard(smm[1],sb,tok);return}
   const cm=t.match(/^(?:council|ai council|ask the council)[:\s]+(.{4,300})$/i);if(cm){if(!aiOn()){out.appendChild(h('div','note','Online AI is off (Settings).'));return}const cb=h('div');out.appendChild(cb);councilCard(cm[1].trim(),cb,tok);return}
   const a=xaiCard(t)||answer(t)||timerCard(t);if(a)out.appendChild(a);else{const ex=h('div');out.appendChild(ex);extraAnswers(t,ex,tok)}
+  const tmb=h('div');out.appendChild(tmb);if(!a)teamCard(t,tmb,tok);
   const kb=h('div');out.appendChild(kb);if(!a)knowledge(t,kb,tok).catch(()=>{});
   const ab=h('div');out.appendChild(ab);if(!a)aiCard(t,ab);
   if(/\b(ucl|champions\s*league)\b/i.test(t))out.appendChild(standings());
@@ -627,6 +646,8 @@ function render(){
   mid.append(vb,nb,ib,rb);out.append(box,mid,box2);
   feed('web',t,box,tok,webItem,false,box2,3);
   videoStrip(t,vb,tok);newsStrip(t,nb,tok);imageStrip(t,ib,tok);relatedBox(t,rb,tok)}
+ else if(cat==='aimode')aiModeView(t,out);
+ else if(cat==='create')createView(t,out);
  else if(cat==='apps'){const ap=appPanel(t,true,tok,true);out.appendChild(ap);const box=h('div');out.appendChild(box);feed('web',cleanApp(t)+' download app',box,tok,webItem)}
  else if(cat==='images'){const box=h('div','grid');out.appendChild(box);feed('images',t,box,tok,imgItem)}
  else if(cat==='videos'){const box=h('div');out.appendChild(box);feed('videos',t,box,tok,videoItem)}
@@ -647,11 +668,11 @@ function go(text,lucky){
  if(lucky){addHist(text);window.open('https://duckduckgo.com/?q='+encodeURIComponent('\\'+text),'_blank','noopener');return}
  if(isUrl(text)){addHist(text);location.assign(/^https?:\/\//i.test(text)?text:'https://'+text);return}
  {const it=XAI.intent(text);if(it){st.cat=it.cat;text=it.q}}
- if(text!==st.q)st.tf='';
+ if(text!==st.q)st.tf='';const same0=text===st.q&&document.body.classList.contains('r');
  addHist(text);st.q=text;q.value=text;document.body.classList.add('r');
  tabs();render();bmBtn();document.title=text+' – x-search';window.scrollTo(0,0);
- try{history.replaceState(null,'','?q='+encodeURIComponent(text))}catch(e){}}
-function home(){fclose();document.body.classList.remove('r');st.q='';st.tok++;q.value='';document.title='x-search';try{history.replaceState(null,'','/')}catch(e){}q.focus()}
+ st.blank=null;try{history[same0?'replaceState':'pushState']({q:text,cat:st.cat,blank:null},'','?q='+encodeURIComponent(text))}catch(e){}}
+function home(){fclose();document.body.classList.remove('r');st.q='';st.tok++;q.value='';document.title='x-search';try{history.pushState({home:1},'','/')}catch(e){}q.focus()}
 
 /* ---------- search box: history + suggestions ---------- */
 const sg=$('sg');let sgT,sgI=-1;
@@ -734,7 +755,7 @@ function settings(){modal('Settings',b=>{
  ts.onchange=()=>{store.set('theme',ts.value||null);if(ts.value)document.documentElement.setAttribute('data-theme',ts.value);else document.documentElement.removeAttribute('data-theme')};th.appendChild(ts);b.appendChild(th);
  const en=h('div','row2');en.appendChild(h('label',null,'Fallback engine (if live results are off)'));const es=h('select');Object.keys(ENG).forEach(k=>{const op=h('option',null,ENG[k].n);op.value=k;es.appendChild(op)});es.value=eng();es.onchange=()=>store.set('eng',es.value);en.appendChild(es);b.appendChild(en);
  const bt=h('div');bt.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin-top:14px';
- [['Permissions',()=>{gd.close();openPerm()}],['Clear history',()=>{store.set('hist',[]);rec();toast('History cleared')}],['Clear bookmarks',()=>{store.set('bm',[]);bmBtn();toast('Bookmarks cleared')}],['Reset shortcuts',()=>{store.set('tiles',null);tiles();toast('Shortcuts reset')}],['Online AI: '+(aiOn()?'on':'off'),()=>{store.set('aion',!aiOn());toast('Online AI '+(aiOn()?'on':'off'));gd.close()}],['AI Overview (auto): '+(AIOVOn()?'on':'off'),()=>{store.set('aiov',!AIOVOn());toast('AI Overview '+(AIOVOn()?'on: questions get an AI answer automatically':'off'));gd.close()}],['Site rules ('+(RU().block.length+RU().boost.length)+')',()=>{gd.close();rulesModal()}],['Backup & restore',()=>{gd.close();backupModal()}]].forEach(x=>{const c=h('button','btn',x[0]);c.onclick=x[1];bt.appendChild(c)});b.appendChild(bt)})}
+ [['Permissions',()=>{gd.close();openPerm()}],['Clear history',()=>{store.set('hist',[]);rec();toast('History cleared')}],['Clear bookmarks',()=>{store.set('bm',[]);bmBtn();toast('Bookmarks cleared')}],['Reset shortcuts',()=>{store.set('tiles',null);tiles();toast('Shortcuts reset')}],['Online AI: '+(aiOn()?'on':'off'),()=>{store.set('aion',!aiOn());toast('Online AI '+(aiOn()?'on':'off'));gd.close()}],['AI answer in results: '+(AIOVOn()?'on':'off'),()=>{store.set('aiov',!AIOVOn());toast('AI answer in results '+(AIOVOn()?'on':'off'));gd.close()}],['About x-search',()=>{gd.close();modal('About x-search',b=>{const t=h('div');t.style.cssText='font-size:18px;font-weight:600;padding:4px 0';t.textContent='x-search';b.appendChild(t);const d=h('div');d.style.padding='4px 0 10px';d.textContent='Developed by Whitekid Techzw x Sancho Tech';b.appendChild(d);b.appendChild(h('div','sub','Search, AI Mode, team cards, image creator, app installs, tabs and more. No ads, no tracking.'))})}],['Site rules ('+(RU().block.length+RU().boost.length)+')',()=>{gd.close();rulesModal()}],['Daily wallpaper: '+(store.get('wall',false)===true?'on':'off'),()=>{store.set('wall',store.get('wall',false)!==true);applyWallpaper();toast('Daily wallpaper '+(store.get('wall',false)===true?'on':'off'));gd.close()}],['Trending on home: '+(store.get('trend',true)===false?'off':'on'),()=>{store.set('trend',store.get('trend',true)===false);toast('Trending '+(store.get('trend',true)===false?'off':'on')+' (applies next visit)');gd.close()}],['Backup & restore',()=>{gd.close();backupModal()}]].forEach(x=>{const c=h('button','btn',x[0]);c.onclick=x[1];bt.appendChild(c)});b.appendChild(bt)})}
 
 /* ---------- find in page ---------- */
 let fm=[],fi=-1;
@@ -1065,37 +1086,65 @@ async function aiAsk(cmd,q){
   if(r.ok&&j.text)return j;
   if(r.ok&&j.usage)return {error:'Format: '+j.usage};
   err=j.error||'';
-  if(r.status===429)return {error:err||'You have reached the hourly AI limit.'}}catch(e){err=''}
+  if(r.status===429&&!(window.XSApp&&window.XSApp.ai))return {error:err||'You have reached the hourly AI limit.'}}catch(e){err=''}
  /* server AI down, busy or asleep: the app has its own copy of the engine */
  const n=await aiNative(cmd,q);
  if(n){if(n.text)return n;if(n.usage)return {error:'Format: '+n.usage};return {error:n.error||err||'AI is not available right now.'}}
  return {error:err||'Couldn\u2019t reach the AI service. Check your connection.'}}
 /* shows AI text safely: plain paragraphs plus ``` code blocks (no innerHTML) */
+function mdInline(txt,el){const re=/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)\s]+\))/g;let last=0,m;
+ while((m=re.exec(txt))){if(m.index>last)el.appendChild(document.createTextNode(txt.slice(last,m.index)));const tk=m[0];
+  if(tk[0]==='*')el.appendChild(h('b',null,tk.slice(2,-2)));
+  else if(tk[0]==='`'){const c=h('code',null,tk.slice(1,-1));c.style.cssText='background:var(--bg2);padding:1px 5px;border-radius:5px;font-size:.92em';el.appendChild(c)}
+  else{const mm=tk.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);if(mm)el.appendChild(A(mm[2],mm[1]))}
+  last=m.index+tk.length}
+ if(last<txt.length)el.appendChild(document.createTextNode(txt.slice(last)))}
+function mdBlock(part,box){const lines=part.replace(/\r/g,'').split('\n');let i=0,para=[];
+ const flush=()=>{if(para.length){const p=h('div');p.style.cssText='margin:6px 0;white-space:pre-wrap';mdInline(para.join('\n'),p);box.appendChild(p);para=[]}};
+ const isRow=l=>/^\s*\|.*\|\s*$/.test(l),isSep=l=>/^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l)&&l.includes('-');
+ const cells=r=>r.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim());
+ while(i<lines.length){const l=lines[i];
+  if(isRow(l)&&i+1<lines.length&&isSep(lines[i+1])){flush();const hd=cells(l);i+=2;const rows=[];while(i<lines.length&&isRow(lines[i])){rows.push(cells(lines[i]));i++}
+   const wrap=h('div');wrap.style.cssText='overflow-x:auto;margin:8px 0';const tb=h('table','tbl'),tr=h('tr');hd.forEach(c=>{const th=h('th');mdInline(c,th);tr.appendChild(th)});tb.appendChild(tr);
+   rows.forEach(r=>{const t2=h('tr');hd.forEach((_,k)=>{const td=h('td');td.style.textAlign='left';mdInline(r[k]||'',td);t2.appendChild(td)});tb.appendChild(t2)});wrap.appendChild(tb);box.appendChild(wrap);continue}
+  const hm=l.match(/^\s{0,3}(#{1,4})\s+(.*)$/);if(hm){flush();const e=h('div');e.style.cssText='font-weight:600;margin:10px 0 4px;font-size:'+(hm[1].length<=2?'1.12em':'1.04em');mdInline(hm[2],e);box.appendChild(e);i++;continue}
+  const lm=l.match(/^\s*([-*\u2022]|\d+[.)])\s+(.*)$/);if(lm){flush();const e=h('div');e.style.cssText='display:flex;gap:8px;margin:3px 0';e.appendChild(h('span',null,/\d/.test(lm[1])?lm[1]:'\u2022'));const c=h('div');mdInline(lm[2],c);e.appendChild(c);box.appendChild(e);i++;continue}
+  if(!l.trim()){flush();i++;continue}
+  para.push(l);i++}
+ flush()}
 function aiBody(text,box){box.innerHTML='';String(text).split(/```/).forEach((part,i)=>{
  if(i%2){const code=part.replace(/^[a-z0-9+#.-]*\n/i,'').replace(/\n$/,''),pre=h('pre');pre.textContent=code;pre.style.cssText='overflow:auto;padding:10px;border-radius:10px;background:var(--bg2);font-size:13px;margin:8px 0;white-space:pre';box.appendChild(pre)}
- else if(part.trim()){const d=h('div');d.textContent=part.trim();d.style.whiteSpace='pre-wrap';box.appendChild(d)}})}
+ else if(part.trim())mdBlock(part,box)})}
 /* on the search page: a button (never automatic) for question-like searches */
 const AIQ=/^(how|why|what|who|whom|when|where|which|can|could|should|would|is|are|do|does|did|explain|compare|difference|tell me|write|summari[sz]e|solve|recipe|ideas?|tips?|steps?|meaning|define)\b/i;
-const AIOVOn=()=>store.get('aiov',false)===true;
-function aiCard(t,box){if(!aiOn()||isUrl(t)||APP_INTENT.test(t)||t.length<8||t.length>300)return;
- if(!(AIQ.test(t)||/\?\s*$/.test(t)||t.split(/\s+/).length>=7))return;
- const d=h('div','pn'),hd=h('h2',null,'AI Overview ');hd.appendChild(h('small',null,'online'));d.appendChild(hd);
+const AIOVOn=()=>store.get('aiov',true)!==false;
+function aiCard(t,box){if(!aiOn()||isUrl(t)||APP_INTENT.test(t)||t.length<3||t.length>300)return;
+ const d=h('div','pn'),hd=h('h2',null,'\u2728 AI Mode ');hd.appendChild(h('small',null,'answer right here'));d.appendChild(hd);
  const b=h('div','xb');d.appendChild(b);box.appendChild(d);
- const tok0=st.tok;
- const idle=()=>{b.innerHTML='';const bt=h('button','btn','\u2728 Get an AI answer');bt.onclick=()=>show('ai');b.appendChild(bt)};
+ const tok0=st.tok,wordy=t.split(/\s+/).length>=2||/\?\s*$/.test(t)||AIQ.test(t);
+ const idle=()=>{b.innerHTML='';const bt=h('button','btn','\u2728 Ask AI about \u201c'+t.slice(0,40)+'\u201d');bt.onclick=()=>show('ai');b.appendChild(bt)};
  const show=async cmd=>{b.innerHTML='';b.appendChild(h('div','sub','Thinking\u2026'));
   const r=await aiAsk(cmd,t);if(tok0!==st.tok)return;b.innerHTML='';
   if(r.error){b.appendChild(h('div',null,r.error));const rb=h('button','btn','Try again');rb.onclick=()=>show(cmd);b.appendChild(rb);return}
+  AIM.seed=t;AIM.log=[{who:'u',t},{who:'a',t:r.text}];
   const body=h('div');aiBody(r.text,body);b.appendChild(body);
   const f=h('div','sub','via '+r.engine+' \u00b7 AI can make mistakes');f.style.padding='8px 0 0';b.appendChild(f);
   const row=h('div','xr');row.style.cssText='flex-wrap:wrap;margin-top:8px';
   const cp=h('button','btn','Copy');cp.onclick=async()=>{try{await navigator.clipboard.writeText(r.text);toast('Copied')}catch(e){toast('Select the text to copy')}};row.appendChild(cp);
   if(window.XSApp&&window.XSApp.speak){let on=false;const sp=h('button','btn','\ud83d\udd0a Read aloud');sp.onclick=()=>{on=!on;window.XSApp.speak(on?r.text:'');sp.textContent=on?'\u23f9 Stop':'\ud83d\udd0a Read aloud'};row.appendChild(sp)}
-  const ch=h('button','btn','Continue in chat');ch.onclick=()=>{xlog.push({who:'u',t},{who:'a',t:r.text,eng:r.engine});xaiChat()};row.appendChild(ch);const co=h('button','btn','\u2696 Ask the Council');co.onclick=()=>{co.disabled=true;councilCard(t,box,st.tok)};row.appendChild(co);b.appendChild(row);
-  /* compare: ask the same question to another model */
-  const cmpRow=h('div','xr');cmpRow.style.cssText='flex-wrap:wrap;margin-top:8px;align-items:center';cmpRow.appendChild(h('span','sub','Ask another model:'));
+  const full=h('button','btn','Open full AI Mode');full.onclick=()=>{st.cat='aimode';tabs();render();window.scrollTo(0,0)};row.appendChild(full);
+  const co=h('button','btn','\u2696 Ask the Council');co.onclick=()=>{co.disabled=true;councilCard(t,box,st.tok)};row.appendChild(co);b.appendChild(row);
+  const th=h('div');b.appendChild(th);
+  const fr=h('div','xr');fr.style.marginTop='10px';const fi=h('input');fi.placeholder='Ask a follow-up\u2026';const fb=h('button','btn','Ask');fr.append(fi,fb);b.appendChild(fr);
+  let busy=false;const ask=async()=>{const x=fi.value.trim();if(!x||busy)return;busy=true;fi.value='';
+   const um=h('div','amsg u',x),am=h('div','amsg a');am.appendChild(h('div','sub','Thinking\u2026'));th.append(um,am);
+   const hist=AIM.log.slice(-6).map(m=>(m.who==='u'?'User: ':'Assistant: ')+m.t.slice(0,m.who==='u'?300:380)).join('\n');AIM.log.push({who:'u',t:x});
+   const rr=await aiAsk('ai',((hist?'Conversation so far:\n'+hist+'\n\n':'')+'User: '+x).slice(-2300));busy=false;if(tok0!==st.tok)return;am.innerHTML='';
+   if(rr.error){am.textContent=rr.error;AIM.log.pop();return}AIM.log.push({who:'a',t:rr.text});aiBody(rr.text,am)};
+  fb.onclick=ask;fi.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ask()}};
+  const cmpRow=h('div','xr');cmpRow.style.cssText='flex-wrap:wrap;margin-top:8px;align-items:center';cmpRow.appendChild(h('span','sub','Answer with:'));
   [['gemini','Gemini'],['chatgpt','ChatGPT'],['claude','Claude'],['deepseek','DeepSeek'],['grok','Grok']].filter(m=>m[0]!==cmd).forEach(m=>{const c=h('button','btn',m[1]);c.onclick=()=>show(m[0]);cmpRow.appendChild(c)});b.appendChild(cmpRow)};
- if(AIOVOn())show('ai');else idle()}
+ if(AIOVOn()&&wordy)show('ai');else idle()}
 const xlog=[];let xmode='auto';
 const XHINT={aitranslate:'french | text to translate',aigrammar:'Paste the text to correct\u2026',aisummary:'Paste the text to summarise\u2026',aicode:'What should I build?',mathgpt:'A maths problem\u2026'};
 function xaiChat(first){modal('x-AI',b=>{
@@ -1335,6 +1384,121 @@ async function councilCard(t,box,tok){
  const r=await aiAsk('ai',prompt);if(tok!==st.tok)return;cs.removeChild(cb);
  if(r.error){cs.appendChild(h('div','sub','Couldn\u2019t combine them: '+r.error));return}
  const body=h('div');aiBody(r.text,body);cs.appendChild(body);const f=h('div','sub','via '+r.engine+' \u00b7 AI can make mistakes');f.style.cssText='padding:4px 0 0;font-size:11px';cs.appendChild(f)}
+
+/* =================== more features: team cards, AI Mode, Create, in-app app installer, trending, wallpaper =================== */
+const lgImg=(src,sz)=>{const i=h('img');i.src=String(src||'').replace(/^http:/,'https:');i.width=i.height=sz;i.loading='lazy';i.referrerPolicy='no-referrer';i.alt='';i.style.objectFit='contain';i.onerror=()=>{i.style.visibility='hidden'};return i};
+const FOL=()=>store.get('follow',[]);
+function dayLabel(d){const x=new Date(d);if(isNaN(x))return'';const n=new Date(),t0=new Date(n.getFullYear(),n.getMonth(),n.getDate()),t1=new Date(x.getFullYear(),x.getMonth(),x.getDate()),df=Math.round((t1-t0)/864e5);
+ return df===0?'Today':df===-1?'Yesterday':df===1?'Tomorrow':x.toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'})}
+const timeLabel=d=>{const x=new Date(d);return isNaN(x)?'':x.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})};
+function matchCard(e,det){
+ const c=h('div','mc'),top=h('div','top');top.appendChild(h('span',null,[e.league,dayLabel(e.date)].filter(Boolean).join(' \u00b7 ')));
+ top.appendChild(h('b',null,e.state==='in'?'\u25cf LIVE '+(e.detail||''):e.done?(/^(ft|full)/i.test(e.detail)||!e.detail?'Full-time':e.detail):timeLabel(e.date)));c.appendChild(top);
+ const mid=h('div','mid'),tn=(t)=>{const d=h('div','tn');d.appendChild(lgImg(t.logo,56));d.appendChild(h('div',null,t.name));return d};
+ mid.appendChild(tn(e.home));mid.appendChild(h('div','sc',e.done||e.state==='in'?(e.home.score+' \u2013 '+e.away.score):'vs'));mid.appendChild(tn(e.away));c.appendChild(mid);
+ const evs=(det&&det.events)||[];
+ if(evs.length){const g=h('div','ev'),ic={goal:'\u26bd',pen:'\u26bd',og:'\u26bd',red:'\ud83d\udfe5'};
+  evs.forEach(v=>{const tx=(v.player||'')+' '+(v.min||'')+(v.kind==='pen'?' (pen)':v.kind==='og'?' (og)':'');
+   const l=h('div',null,v.home?tx:''),m=h('div',null,ic[v.kind]||''),r=h('div','r',v.home?'':tx);m.style.textAlign='center';l.style.textAlign='left';g.append(l,m,r)});c.appendChild(g)}
+ if(e.done||e.state==='in'){const row=h('div','xr');row.style.cssText='margin-top:10px;flex-wrap:wrap';
+  const v=det&&det.video;row.appendChild(A(v&&v.url?v.url:'https://www.youtube.com/results?search_query='+encodeURIComponent(e.home.name+' vs '+e.away.name+' highlights'),'\u25b6 Watch highlights','btn'));c.appendChild(row)}
+ return c}
+function miniRow(e){const r=h('div','mrow');r.appendChild(h('span','sub',dayLabel(e.date)));
+ const a=h('div','tm');a.appendChild(lgImg(e.home.logo,22));a.appendChild(h('span',null,e.home.name));
+ const sc=h('div','sc',e.done?(e.home.score+' \u2013 '+e.away.score):timeLabel(e.date)),b=h('div','tm');b.style.justifyContent='flex-end';b.appendChild(h('span',null,e.away.name));b.appendChild(lgImg(e.away.logo,22));
+ r.append(a,sc,b);return r}
+const TC=new Map();
+async function teamCard(t,box,tok){
+ if(t.length<3||t.split(/\s+/).length>4||/[?]|\d{3,}/.test(t)||isUrl(t)||APP_INTENT.test(t)||/^(ai|@)/i.test(t))return;
+ const key=t.toLowerCase();let j=TC.get(key);
+ if(j===undefined){try{const r=await fetch('/api/team?q='+encodeURIComponent(t));j=r.ok?await r.json():null}catch(e){j=null}TC.set(key,j)}
+ if(!j||!j.team||tok!==st.tok)return;
+ const T=j.team,d=h('div','pn');
+ const hd=h('div');hd.style.cssText='display:flex;align-items:center;gap:12px;padding:16px 18px 6px';hd.appendChild(lgImg(T.logo,48));
+ const nm=h('div');nm.style.flex='1';const n1=h('div',null,T.name);n1.style.cssText='font-size:26px;font-weight:600';nm.appendChild(n1);nm.appendChild(h('div','sub',T.standing||T.league));hd.appendChild(nm);
+ const fb=h('button','btn');const setF=()=>{fb.textContent=FOL().includes(T.name)?'Following \u2713':'Follow'};setF();
+ fb.onclick=()=>{let f=FOL();f=f.includes(T.name)?f.filter(x=>x!==T.name):f.concat(T.name).slice(-8);store.set('follow',f);setF();toast(FOL().includes(T.name)?'Following '+T.name+' (shown on your home page)':'Unfollowed')};hd.appendChild(fb);d.appendChild(hd);
+ const pills=h('div','tcp'),body=h('div');const tabsL=[['Overview',0],['Matches',1],['Table',2],['Squad',3]].filter(x=>x[1]<2||(x[1]===2&&j.table.length)||(x[1]===3&&j.squad.length));
+ const show=k=>{body.innerHTML='';[...pills.children].forEach((b,i)=>b.classList.toggle('on',tabsL[i][1]===k));
+  if(k===0){const e=j.live||j.last[0];if(e)body.appendChild(matchCard(e,j.detail));if(j.next[0]){const l=h('div','sub','Next match');l.style.padding='6px 18px';body.appendChild(l);body.appendChild(matchCard(j.next[0],null))}}
+  else if(k===1){const sec=(lab,arr)=>{if(!arr.length)return;const l=h('div','sub',lab);l.style.padding='10px 18px 4px';body.appendChild(l);arr.forEach(e=>body.appendChild(miniRow(e)))};sec('Upcoming',j.next);sec('Recent results',j.last)}
+  else if(k===2){const w=h('div');w.style.cssText='overflow-x:auto;padding:0 12px 12px';const tb=h('table','tbl'),hr=h('tr');['#','Team','P','W','D','L','GD','Pts'].forEach(x=>hr.appendChild(h('th',null,x)));tb.appendChild(hr);
+   j.table.forEach(r=>{const tr=h('tr',r.id===T.id?'me':'');const tn=h('td','n');tn.style.whiteSpace='nowrap';tn.appendChild(lgImg(r.logo,18));tn.appendChild(document.createTextNode(' '+r.name));
+    [r.rank,null,r.p,r.w,r.d,r.l,r.gd,r.pts].forEach((v,i)=>{if(i===1)tr.appendChild(tn);else tr.appendChild(h('td',null,v==null?'':String(v)))});tb.appendChild(tr)});w.appendChild(tb);body.appendChild(w)}
+  else{j.squad.forEach(p=>{const r=h('div','mrow');r.appendChild(h('span','sc',p.num||''));const m=h('div','tm');m.appendChild(h('span',null,p.name));r.appendChild(m);r.appendChild(h('span','sub',[p.pos,p.age?p.age+' yrs':''].filter(Boolean).join(' \u00b7 ')));body.appendChild(r)})}};
+ tabsL.forEach(x=>{const b=h('button',null,x[0]);b.onclick=()=>show(x[1]);pills.appendChild(b)});
+ d.appendChild(pills);d.appendChild(body);const ft=h('div','sub','Data: ESPN public feed \u00b7 may lag behind live play');ft.style.cssText='padding:0 18px 12px;font-size:11px';d.appendChild(ft);box.appendChild(d);show(0)}
+
+/* ---------- AI Mode: just type, nothing to learn (a Copilot-style chat) ---------- */
+const AIM={log:[],model:'ai',seed:null,busy:false};
+const AIMM=[['ai','Auto'],['gemini','Gemini'],['chatgpt','ChatGPT'],['claude','Claude'],['deepseek','DeepSeek'],['grok','Grok'],['council','\u2696 Council']];
+function aiModeView(t,out){
+ const blank=t===st.blank,d=h('div','pn'),hd=h('h2',null,'\u2728 AI Mode ');hd.appendChild(h('small',null,'ask anything'));d.appendChild(hd);
+ if(!aiOn()){const b=h('div','xb');b.appendChild(h('div',null,'Online AI is switched off.'));const on=h('button','btn','Turn it on');on.onclick=()=>{store.set('aion',true);render()};b.appendChild(on);d.appendChild(b);out.appendChild(d);return}
+ const mrow=h('div','tcp');
+ AIMM.forEach(m=>{const b=h('button',AIM.model===m[0]?'on':'',m[1]);b.onclick=()=>{AIM.model=m[0];[...mrow.children].forEach((x,i)=>x.classList.toggle('on',AIMM[i][0]===m[0]))};mrow.appendChild(b)});
+ const nc=h('button',null,'New chat');nc.onclick=()=>{AIM.log=[];AIM.seed=null;st.q=st.blank='AI Mode';q.value='';render()};mrow.appendChild(nc);d.appendChild(mrow);
+ const msgs=h('div');msgs.style.paddingBottom='6px';d.appendChild(msgs);
+ const bar=h('div','aib'),ta=h('textarea');ta.rows=1;ta.placeholder='Ask anything\u2026';const sb=h('button','btn','Send');bar.append(ta,sb);d.appendChild(bar);out.appendChild(d);
+ const addMsg=(who,text,meta)=>{const m=h('div','amsg '+who);if(who==='u')m.textContent=text;else{aiBody(text,m);
+   if(meta){const f=h('div','sub','via '+meta);f.style.cssText='font-size:11px;padding-top:6px';m.appendChild(f);const row=h('div','xr');row.style.cssText='flex-wrap:wrap;margin-top:6px';
+    const cp=h('button','btn','Copy');cp.onclick=async()=>{try{await navigator.clipboard.writeText(text);toast('Copied')}catch(e){toast('Select the text to copy')}};row.appendChild(cp);
+    if(window.XSApp&&window.XSApp.speak){let on=false;const sp=h('button','btn','\ud83d\udd0a');sp.onclick=()=>{on=!on;window.XSApp.speak(on?text:'');sp.textContent=on?'\u23f9':'\ud83d\udd0a'};row.appendChild(sp)}m.appendChild(row)}}
+  msgs.appendChild(m);return m};
+ const ask=async text=>{text=text.trim();if(!text||AIM.busy)return;AIM.busy=true;ta.value='';
+  addMsg('u',text);const tok=st.tok,hist=AIM.log.slice(-6).map(m=>(m.who==='u'?'User: ':'Assistant: ')+m.t.slice(0,m.who==='u'?300:380)).join('\n');AIM.log.push({who:'u',t:text});
+  if(AIM.model==='council'){const cb=h('div');msgs.appendChild(cb);await councilCard(text,cb,tok);AIM.log.push({who:'a',t:'(Council answered)'});AIM.busy=false;return}
+  const th=h('div','amsg a');th.appendChild(h('div','sub','Thinking\u2026'));msgs.appendChild(th);
+  const prompt=((hist?'Conversation so far:\n'+hist+'\n\n':'')+'User: '+text).slice(-2300);
+  const r=await aiAsk(AIM.model,prompt);AIM.busy=false;if(tok!==st.tok)return;th.remove();
+  if(r.error){const m=addMsg('a',r.error);const rb=h('button','btn','Try again');rb.onclick=()=>{m.remove();AIM.log.pop();ask(text)};m.appendChild(rb);return}
+  AIM.log.push({who:'a',t:r.text});addMsg('a',r.text,r.engine);ta.scrollIntoView({block:'end'})};
+ AIM.log.forEach(m=>addMsg(m.who,m.t,m.who==='a'?'earlier in this chat':null));
+ sb.onclick=()=>ask(ta.value);ta.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask(ta.value)}};
+ ta.oninput=()=>{ta.style.height='auto';ta.style.height=Math.min(120,ta.scrollHeight)+'px'};
+ if(!blank&&AIM.seed!==t){AIM.seed=t;AIM.log=[];msgs.innerHTML='';ask(t)}
+ else if(!AIM.log.length){const sg=h('div','tcp');['Explain how a car engine works','Plan a 3-day trip to Victoria Falls','Write a polite email asking for a refund','Give me a simple weekly workout plan'].forEach(x=>{const b=h('button',null,x);b.onclick=()=>ask(x);sg.appendChild(b)});msgs.appendChild(sg)}}
+
+/* ---------- Create: AI image generator (Bing Image Creator style) ---------- */
+function createView(t,out){
+ const blank=t===st.blank,d=h('div','pn'),hd=h('h2',null,'\ud83c\udfa8 Create images ');hd.appendChild(h('small',null,'free AI generator'));d.appendChild(hd);
+ const row=h('div','xr');row.style.padding='6px 18px';const inp=h('input');inp.placeholder='Describe the picture you want\u2026';inp.value=blank?'':t;const go2=h('button','btn','Create');row.append(inp,go2);d.appendChild(row);
+ let style='';const sr=h('div','tcp');[['Any',''],['Photo','realistic photo, natural light'],['Anime','anime style'],['3D','3d render, soft lighting'],['Watercolor','watercolor painting'],['Logo','minimal vector logo']].forEach((x,i)=>{const b=h('button',i?'':'on',x[0]);b.onclick=()=>{style=x[1];[...sr.children].forEach(y=>y.classList.remove('on'));b.classList.add('on')};sr.appendChild(b)});d.appendChild(sr);
+ const grid=h('div','cg');d.appendChild(grid);const note=h('div','sub','Images come from a free public generator, so they can be slow or fail. Tap Create again to retry.');note.style.cssText='padding:0 18px 14px;font-size:12px';d.appendChild(note);out.appendChild(d);
+ const make=()=>{const p=inp.value.trim();if(!p)return toast('Describe what you want first');grid.innerHTML='';const base=Math.floor(Math.random()*1e6);
+  for(let i=0;i<4;i++){const u='https://image.pollinations.ai/prompt/'+encodeURIComponent(p+(style?', '+style:''))+'?width=768&height=768&nologo=true&seed='+(base+i);
+   const c=h('div','ci'),im=h('img');im.alt=p;im.referrerPolicy='no-referrer';const ld=h('div','sub','Creating\u2026');ld.style.cssText='position:absolute;inset:0;display:flex;align-items:center;justify-content:center';c.append(ld,im);
+   im.onload=()=>{ld.remove();const b=h('div','cb'),sv=h('button','btn','Save');sv.onclick=()=>{if(window.XSApp&&window.XSApp.download)window.XSApp.download(u,'x-search-'+(base+i)+'.jpg');else window.open(u,'_blank','noopener')};b.appendChild(sv);c.appendChild(b)};
+   im.onerror=()=>{ld.textContent='Couldn\u2019t create this one'};im.src=u;grid.appendChild(c)}};
+ go2.onclick=make;inp.onkeydown=e=>{if(e.key==='Enter')make()};if(!blank)make()}
+
+/* ---------- install apps from inside the app (Aptoide catalogue, direct .apk) ---------- */
+const fmtMB=n=>n>1048576?(n/1048576).toFixed(n>1e8?0:1)+' MB':'';
+async function installList(name,box,tok){
+ if(!name||name.length<2)return;let j;try{const r=await fetch('/api/apps?q='+encodeURIComponent(name));j=r.ok?await r.json():null}catch(e){j=null}
+ if(!j||!j.apps||!j.apps.length||tok!==st.tok)return;
+ const d=h('div','pn');d.appendChild(h('h2',null,'Install '+name+' here'));const inApp=!!(window.XSApp&&window.XSApp.download);
+ j.apps.forEach(a=>{const r=h('div','ins');r.appendChild(lgImg(a.icon,44));const m=h('div','m');m.appendChild(h('b',null,a.name));
+  const tr=a.rank==='TRUSTED';m.appendChild(h('small',null,[a.ver,fmtMB(a.size),a.downloads?Math.round(a.downloads/1000).toLocaleString()+'k downloads':'',tr?'\u2705 scanned: trusted':'\u26a0 not verified'].filter(Boolean).join(' \u00b7 ')));r.appendChild(m);
+  const b=h('button','btn',inApp?'Install':'Download');b.onclick=()=>{const fn=(a.pkg||a.name).replace(/[^A-Za-z0-9._-]/g,'_')+(a.ver?'-'+a.ver.replace(/[^A-Za-z0-9._-]/g,''):'')+'.apk';if(inApp)window.XSApp.download(a.url,fn);else window.open(a.url,'_blank','noopener')};r.appendChild(b);d.appendChild(r)});
+ d.appendChild(h('div','warn','From the Aptoide catalogue. Prefer the official store for banking, ID and payment apps. Android asks you to confirm every install.'));box.appendChild(d)}
+
+/* ---------- home page extras: AI Mode / Create shortcuts, followed teams, trending (like Bing) ---------- */
+function openMode(cat){fclose();st.cat=cat;st.blank=cat==='aimode'?'AI Mode':'Create';st.q=st.blank;q.value='';document.body.classList.add('r');tabs();render();document.title=(cat==='aimode'?'AI Mode':'Create images')+' \u2013 x-search';window.scrollTo(0,0);try{history.pushState({q:st.q,cat:cat,blank:st.blank},'','?tab='+cat)}catch(e){}}
+async function homeExtras(){
+ const host=$('try');if(!host||$('home2'))return;const w=h('div','try');w.id='home2';host.after(w);
+ const chip=(txt,fn)=>{const a=h('a',null,txt);a.onclick=fn;w.appendChild(a);return a};
+ chip('\u2728 AI Mode',()=>openMode('aimode'));chip('\ud83c\udfa8 Create images',()=>openMode('create'));FOL().forEach(f=>chip('\u2b50 '+f,()=>go(f)));
+ if(store.get('trend',true)===false)return;
+ try{let c=store.get('trendc',null);const dd=new Date(Date.now()-2*864e5),key=dd.toISOString().slice(0,10);
+  if(!c||c.d!==key){const y=dd.getUTCFullYear(),m=String(dd.getUTCMonth()+1).padStart(2,'0'),dy=String(dd.getUTCDate()).padStart(2,'0');
+   const j=await jget('https://wikimedia.org/api/rest_v1/metrics/pageviews/top/en.wikipedia/all-access/'+y+'/'+m+'/'+dy);
+   const list=((j.items&&j.items[0]&&j.items[0].articles)||[]).map(x=>x.article.replace(/_/g,' ')).filter(x=>!/^(Main Page|Special:|Wikipedia:|Portal:|File:|Category:|Help:|Talk:|Template:)/i.test(x)&&!/^-$/.test(x)).slice(0,8);c={d:key,list};store.set('trendc',c)}
+  if(c.list.length){const l=h('div','sub','Trending on the web');l.style.cssText='width:100%;text-align:center;margin-top:8px';w.appendChild(l);c.list.forEach(x=>chip(x,()=>go(x)))}}catch(e){}}
+async function applyWallpaper(){
+ if(store.get('wall',false)!==true){document.body.classList.remove('wp');return}
+ try{const j=await jget('/api/wallpaper');if(!j.img)return;document.documentElement.style.setProperty('--wpu','url("'+j.img+'")');document.body.classList.add('wp');
+  let c=$('wpc');if(!c){c=h('div');c.id='wpc';document.body.appendChild(c)}c.textContent='\ud83d\udcf7 '+(j.title||j.copyright||'Bing image of the day')}catch(e){}}
 function googleCards(t,box,tok){let m;
  if(moreCards(t,box,tok))return true;
  const tr=parseTranslate(t);if(tr){translateCard(tr[0],tr[1],box,tok).catch(()=>{});return true}
@@ -1354,15 +1518,23 @@ $('lbx').onclick=()=>$('lb').close();
 $('lb').addEventListener('click',e=>{if(e.target===$('lb'))$('lb').close()});
 document.addEventListener('keydown',e=>{const n=document.activeElement.tagName;if(e.key==='/'&&n!=='INPUT'&&n!=='TEXTAREA'){e.preventDefault();q.focus()}if((e.ctrlKey||e.metaKey)&&e.key==='f'&&st.q){e.preventDefault();fopen()}});
 TRY.forEach(s=>{const a=h('a',null,s);a.onclick=()=>go(s);$('try').appendChild(a)});
+homeExtras();applyWallpaper();
 const th=store.get('theme',null);if(th)document.documentElement.setAttribute('data-theme',th);
 window.xsVoice=t=>{q.value=t;go(t)};
 $('mic').onclick=()=>{if(window.XSApp&&window.XSApp.voice){window.XSApp.voice();return}const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast('Voice search is not supported in this browser');return}
  const r=new SR();r.lang=navigator.language||'en-US';r.onresult=e=>{q.value=e.results[0][0].transcript;go(q.value)};try{r.start()}catch(e){}};
 tiles();rec();feed2();bmBtn();
 
+
+/* ---------- back / forward through your searches (browser back, phone back and the \u2190 button all use this) ---------- */
+function showState(s0){fclose();
+ if(!s0||s0.home||!s0.q){document.body.classList.remove('r');st.q='';st.blank=null;st.tok++;q.value='';document.title='x-search';return}
+ st.cat=s0.cat||'all';st.blank=s0.blank||null;st.q=s0.q;q.value=s0.blank?'':s0.q;document.body.classList.add('r');tabs();render();document.title=(s0.blank||s0.q)+' \u2013 x-search';window.scrollTo(0,0)}
+window.addEventListener('popstate',e=>{let s0=e.state;if(!s0){const qq=new URLSearchParams(location.search).get('q');s0=qq?{q:qq,cat:'all'}:null}showState(s0)});
+$('bk').onclick=()=>{if(history.length>1)history.back();else home()};
 /* open ?q= links, and ask for permissions once on first visit */
 const tb=new URLSearchParams(location.search).get('tab');if(tb&&CATS.some(c=>c[0]===tb))st.cat=tb;
-const p0=new URLSearchParams(location.search).get('q');if(p0)go(p0);
+const p0=new URLSearchParams(location.search).get('q');if(p0)go(p0);else if(tb==='aimode'||tb==='create')openMode(tb);
 if(!IS_APP&&!store.get('permAsked',false))setTimeout(()=>{if(!document.querySelector('dialog[open]'))openPerm()},1200);
 </script>
 </body>

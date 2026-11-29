@@ -1,0 +1,155 @@
+'use strict';
+// Team cards like Google's ("Real Madrid": standing, last result with scorers, next matches, table, squad).
+// Data: ESPN's public JSON (no key). It is unofficial, so every part is read defensively: if a part is missing the card just skips it.
+const BASE = 'https://site.api.espn.com/apis';
+const LEAGUES = ['eng.1', 'esp.1', 'ger.1', 'ita.1', 'fra.1', 'por.1', 'ned.1', 'sco.1', 'bel.1', 'tur.1', 'usa.1', 'bra.1', 'arg.1', 'mex.1', 'rsa.1'];
+
+async function j(url, ms = 9000) {
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
+    try {
+        const r = await fetch(url, { signal: ac.signal, headers: { 'user-agent': 'Mozilla/5.0 (x-search)', accept: 'application/json' } });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return await r.json();
+    } finally { clearTimeout(t); }
+}
+
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();
+const STOP = new Set(['fc', 'cf', 'afc', 'club', 'football', 'team', 'news', 'live', 'score', 'scores', 'result', 'results', 'fixture', 'fixtures', 'table', 'squad', 'matches', 'match', 'standings', 'today', 'tonight', 'latest', 'game', 'games', 'schedule', 'stats', 'players', 'lineup', 'the']);
+const clean = q => norm(q).split(' ').filter(w => w && !STOP.has(w)).join(' ');
+const ALIAS = { 'man utd': 'manchester united', 'man united': 'manchester united', 'man city': 'manchester city', spurs: 'tottenham hotspur', tottenham: 'tottenham hotspur',
+    barca: 'barcelona', psg: 'paris saint germain', bayern: 'bayern munich', inter: 'internazionale', 'inter milan': 'internazionale', atletico: 'atletico madrid', 'atletico de madrid': 'atletico madrid',
+    juve: 'juventus', gunners: 'arsenal', wolves: 'wolverhampton wanderers', 'real': 'real madrid', 'newcastle': 'newcastle united', 'west ham': 'west ham united', 'leicester': 'leicester city',
+    'dortmund': 'borussia dortmund', 'bvb': 'borussia dortmund', 'leverkusen': 'bayer leverkusen', 'milan': 'ac milan', 'sporting': 'sporting cp', 'benfica': 'benfica', 'porto': 'porto', 'kaizer chiefs': 'kaizer chiefs', 'orlando pirates': 'orlando pirates' };
+
+let dir = null, dirAt = 0, dirP = null;
+async function directory() {
+    if (dir && Date.now() - dirAt < 864e5) return dir;
+    if (dirP) return dirP;
+    dirP = (async () => {
+        const out = [];
+        await Promise.all(LEAGUES.map(async (lg, idx) => {
+            try {
+                const d = await j(`${BASE}/site/v2/sports/soccer/${lg}/teams?limit=100`);
+                const L = d && d.sports && d.sports[0] && d.sports[0].leagues && d.sports[0].leagues[0];
+                for (const x of (L && L.teams) || []) {
+                    const t = x.team; if (!t || !t.id) continue;
+                    out.push({ id: String(t.id), league: lg, idx, leagueName: L.name || lg, name: t.displayName || '', short: t.shortDisplayName || '', nick: t.name || '', loc: t.location || '', logo: (t.logos && t.logos[0] && t.logos[0].href) || '' });
+                }
+            } catch { /* that league is skipped */ }
+        }));
+        out.sort((a, b) => a.idx - b.idx);
+        if (out.length) { dir = out; dirAt = Date.now(); }
+        dirP = null;
+        return out;
+    })();
+    return dirP;
+}
+
+function find(list, raw) {
+    let q = clean(raw);
+    if (q.length < 3 || q.split(' ').length > 4 || /\bvs?\b/.test(norm(raw))) return null;
+    q = ALIAS[q] || q;
+    let m = list.filter(t => clean(t.name) === q || clean(t.short) === q);
+    if (m.length) return m[0];
+    m = list.filter(t => q.length >= 5 && (clean(t.nick) === q || clean(t.loc) === q));
+    return m.length === 1 ? m[0] : null;
+}
+
+const scoreOf = s => (s == null ? null : typeof s === 'object' ? (s.displayValue != null ? s.displayValue : s.value != null ? s.value : null) : s);
+const logoOf = t => (t && ((t.logos && t.logos[0] && t.logos[0].href) || t.logo)) || '';
+function side(c) {
+    const t = c.team || {};
+    return { id: String(t.id || c.id || ''), name: t.displayName || t.name || '', logo: logoOf(t), score: scoreOf(c.score), winner: !!c.winner };
+}
+function parseEvent(e) {
+    const c = e && e.competitions && e.competitions[0]; if (!c) return null;
+    const comp = c.competitors || [];
+    const home = comp.find(x => x.homeAway === 'home') || comp[0], away = comp.find(x => x.homeAway === 'away') || comp[1];
+    if (!home || !away) return null;
+    const st = (c.status && c.status.type) || (e.status && e.status.type) || {};
+    const lg = (e.league && (e.league.name || e.league.shortName)) || (c.league && c.league.name) || (e.season && e.season.displayName) || '';
+    return { id: String(e.id), date: e.date || c.date || '', league: lg, slug: (e.league && e.league.slug) || '', state: st.state || '', done: !!st.completed || st.state === 'post', detail: st.shortDetail || st.detail || st.description || '', home: side(home), away: side(away) };
+}
+
+function parseDetail(d, home) {
+    const det = (d && d.header && d.header.competitions && d.header.competitions[0] && d.header.competitions[0].details) || (d && d.details) || [];
+    const arr = det.length ? det : (d && d.keyEvents) || [];
+    const out = [];
+    for (const x of arr) {
+        const ty = String((x.type && (x.type.text || x.type.type)) || x.text || '').toLowerCase();
+        let kind = null;
+        if (x.redCard || /red card/.test(ty)) kind = 'red';
+        else if (x.ownGoal || /own goal/.test(ty)) kind = 'og';
+        else if (x.penaltyKick || /penalty.*(scored|goal)/.test(ty)) kind = 'pen';
+        else if (x.scoringPlay || /^goal/.test(ty)) kind = 'goal';
+        if (!kind) continue;
+        const a = (x.athletesInvolved && x.athletesInvolved[0]) || (x.participants && x.participants[0] && x.participants[0].athlete) || {};
+        out.push({ kind, player: a.displayName || a.shortName || '', min: (x.clock && x.clock.displayValue) || '', home: String((x.team && x.team.id) || '') === home });
+    }
+    return out;
+}
+
+const stat = (e, n) => { const s = (e.stats || []).find(x => x.name === n); return s ? (s.value != null ? s.value : s.displayValue) : null; };
+function parseTable(d) {
+    const ch = d && (d.children && d.children[0]) || d;
+    const ents = (ch && ch.standings && ch.standings.entries) || [];
+    return ents.map(e => ({ id: String((e.team && e.team.id) || ''), name: (e.team && (e.team.displayName || e.team.name)) || '', logo: logoOf(e.team),
+        rank: stat(e, 'rank'), p: stat(e, 'gamesPlayed'), w: stat(e, 'wins'), d: stat(e, 'ties'), l: stat(e, 'losses'), gd: stat(e, 'pointDifferential'), pts: stat(e, 'points') }))
+        .filter(r => r.name).sort((a, b) => (a.rank || 99) - (b.rank || 99));
+}
+function parseSquad(d) {
+    let a = (d && d.athletes) || [];
+    if (a.length && a[0] && Array.isArray(a[0].items)) a = a.flatMap(g => g.items);
+    return a.map(p => ({ name: p.displayName || p.fullName || '', num: p.jersey || '', pos: (p.position && (p.position.abbreviation || p.position.displayName)) || '', age: p.age || '', pic: (p.headshot && p.headshot.href) || '' })).filter(p => p.name);
+}
+
+const cache = new Map();
+async function teamData(t) {
+    const hit = cache.get(t.id);
+    if (hit && Date.now() - hit.at < 300000) return hit.v;
+    const get = u => j(u).catch(() => null);
+    const [sched, fix, info, stand, roster] = await Promise.all([
+        get(`${BASE}/site/v2/sports/soccer/all/teams/${t.id}/schedule`),
+        get(`${BASE}/site/v2/sports/soccer/all/teams/${t.id}/schedule?fixture=true`),
+        get(`${BASE}/site/v2/sports/soccer/${t.league}/teams/${t.id}`),
+        get(`${BASE}/v2/sports/soccer/${t.league}/standings`),
+        get(`${BASE}/site/v2/sports/soccer/${t.league}/teams/${t.id}/roster`)
+    ]);
+    const ev = d => ((d && d.events) || []).map(parseEvent).filter(Boolean);
+    const past = ev(sched).filter(e => e.done).sort((a, b) => (a.date < b.date ? 1 : -1));
+    const next = ev(fix).filter(e => !e.done).sort((a, b) => (a.date < b.date ? -1 : 1));
+    const live = ev(sched).concat(ev(fix)).find(e => e.state === 'in') || null;
+    let detail = null;
+    const lastE = live || past[0];
+    if (lastE) {
+        for (const slug of ['all', t.league]) {
+            const s = await get(`${BASE}/site/v2/sports/soccer/${slug}/summary?event=${lastE.id}`);
+            if (!s) continue;
+            const goals = parseDetail(s, lastE.home.id);
+            const v = s.videos && s.videos[0];
+            detail = { events: goals, video: v ? { title: v.headline || v.description || '', url: (v.links && v.links.web && v.links.web.href) || '', thumb: v.thumbnail || '' } : null };
+            if (goals.length || detail.video) break;
+        }
+    }
+    const v = {
+        team: { id: t.id, name: t.name, logo: t.logo, league: t.leagueName, standing: (info && info.team && info.team.standingSummary) || '' },
+        live, last: past.slice(0, 6), next: next.slice(0, 5), detail, table: parseTable(stand), squad: parseSquad(roster)
+    };
+    if (cache.size > 200) cache.clear();
+    cache.set(t.id, { at: Date.now(), v });
+    return v;
+}
+
+async function teamRoute(req, res) {
+    const q = String(req.query.q || '').slice(0, 80);
+    try {
+        const list = await directory();
+        const t = find(list, q);
+        if (!t) return res.json({ team: null });
+        const v = await teamData(t);
+        if (!v.last.length && !v.next.length && !v.table.length) return res.json({ team: null });
+        res.json(v);
+    } catch (e) { res.status(502).json({ error: 'sports_unavailable' }); }
+}
+
+module.exports = { teamRoute, find, parseEvent, parseDetail, parseTable, parseSquad, clean };
