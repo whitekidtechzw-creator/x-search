@@ -16,8 +16,8 @@ android {
         applicationId = "com.whitekid.xsearch"
         minSdk = 26
         targetSdk = 34
-        versionCode = 9
-        versionName = "1.8"
+        versionCode = 10
+        versionName = "2.0"
         buildConfigField("String", "SITE_URL", "\"$siteUrl\"")
         manifestPlaceholders["siteHost"] = URI(siteUrl).host
     }
@@ -62,4 +62,13 @@ dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
+    implementation("org.jsoup:jsoup:1.17.2")
 }
+
+// The app carries its own copy of the website (assets/web) so it runs without the server.
+// Every build refreshes that copy from the repo root, so editing x-search.html is all you need to do.
+val syncWeb = tasks.register<Copy>("syncWeb") {
+    from("../../x-search.html", "../../icon.svg", "../../manifest.webmanifest", "../../sw.js")
+    into("src/main/assets/web")
+}
+tasks.named("preBuild") { dependsOn(syncWeb) }

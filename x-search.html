@@ -171,7 +171,7 @@ dialog textarea{min-height:150px}
 #lb .cap b{flex:1;min-width:160px}
 
 /* v3: browser-style features */
-.util{gap:2px}
+.util{gap:2px}.tbr{display:flex;gap:2px;align-items:center;overflow-x:auto;max-width:calc(100vw - 150px);scrollbar-width:none}.tbr::-webkit-scrollbar{display:none}.tbr .ic{flex:none}#totop{position:fixed;right:14px;bottom:78px;width:42px;height:42px;border-radius:50%;border:1px solid var(--bd);background:var(--glass);backdrop-filter:blur(10px);color:var(--tx);font-size:18px;cursor:pointer;display:none;z-index:25}#totop.on{display:block}
 .util .ic{width:38px;height:38px;font-size:19px;line-height:1}
 .bmb{display:none!important}body.r .bmb{display:grid!important}
 .pvb{display:none;font-size:12px;border:1px solid var(--bd);border-radius:12px;padding:3px 10px;color:var(--mut);margin-right:4px}
@@ -285,7 +285,15 @@ body.wp:not(.r)::before{content:"";position:fixed;inset:0;z-index:-1;background:
 <span class="pvb" id="pvb">Private</span>
 <button class="ic" id="bk" title="Back" aria-label="Back">←</button>
 <button class="ic bmb" id="bm" title="Bookmark this search" aria-label="Bookmark">☆</button>
-<button class="ic" id="mn" title="Menu" aria-label="Menu">⋮</button>
+<div class="tbr">
+<button class="ic" id="tbh" title="Home" aria-label="Home">⌂</button>
+<button class="ic" id="tbb" title="Bookmarks and history" aria-label="Bookmarks and history">🔖</button>
+<button class="ic" id="tba" title="x-AI assistant" aria-label="x-AI assistant">🤖</button>
+<button class="ic" id="tbt" title="Toolbox" aria-label="Toolbox">🧰</button>
+<button class="ic" id="tbp" title="Private mode" aria-label="Private mode">🕶️</button>
+<button class="ic" id="tbn" title="Night mode" aria-label="Night mode">🌙</button>
+<button class="ic" id="tbs" title="Settings" aria-label="Settings">⚙️</button>
+</div>
 <div class="mnu" id="mnu"></div>
 </div>
 <header class="hd">
@@ -349,7 +357,7 @@ function imgEl(src,cls,alt){const i=h('img',cls);i.src=src;i.loading='lazy';i.re
 
 /* ---------- engines, bangs, data ---------- */
 const ENG={
-google:{n:'Google',web:'https://www.google.com/search?q=%s',images:'https://www.google.com/search?q=%s&tbm=isch',videos:'https://www.google.com/search?q=%s&tbm=vid',news:'https://www.google.com/search?q=%s&tbm=nws'},
+google:{n:'x-search',web:'https://www.google.com/search?q=%s',images:'https://www.google.com/search?q=%s&tbm=isch',videos:'https://www.google.com/search?q=%s&tbm=vid',news:'https://www.google.com/search?q=%s&tbm=nws'},
 ddg:{n:'DuckDuckGo',web:'https://duckduckgo.com/?q=%s',images:'https://duckduckgo.com/?q=%s&iax=images&ia=images',videos:'https://duckduckgo.com/?q=%s&iax=videos&ia=videos',news:'https://duckduckgo.com/?q=%s&iar=news&ia=news'},
 bing:{n:'Bing',web:'https://www.bing.com/search?q=%s',images:'https://www.bing.com/images/search?q=%s',videos:'https://www.bing.com/videos/search?q=%s',news:'https://www.bing.com/news/search?q=%s'},
 brave:{n:'Brave',web:'https://search.brave.com/search?q=%s',images:'https://search.brave.com/images?q=%s',videos:'https://search.brave.com/videos?q=%s',news:'https://search.brave.com/news?q=%s'}
@@ -372,7 +380,7 @@ const APPDB=[
 {k:/spotify/,n:'Spotify: Music and Podcasts',d:'Spotify AB · Music',p:'com.spotify.music',f:'spotify.com',s:['Spotify, official download page','https://www.spotify.com/download']}
 ];
 APPDB.push(
-{x:1,k:/youtube/,n:'YouTube',d:'Google LLC · Video',p:'com.google.android.youtube',f:'youtube.com'},
+{x:1,k:/youtube/,n:'YouTube',d:'YouTube · Video',p:'com.google.android.youtube',f:'youtube.com'},
 {x:1,k:/instagram/,n:'Instagram',d:'Instagram · Social',p:'com.instagram.android',f:'instagram.com'},
 {x:1,k:/facebook/,n:'Facebook',d:'Meta Platforms · Social',p:'com.facebook.katana',f:'facebook.com'},
 {x:1,k:/messenger/,n:'Messenger',d:'Meta Platforms · Communication',p:'com.facebook.orca',f:'messenger.com'},
@@ -382,7 +390,7 @@ APPDB.push(
 {x:1,k:/\bzoom\b/,n:'Zoom Workplace',d:'Zoom · Business',p:'us.zoom.videomeetings',f:'zoom.us'}
 );
 const STORES=[
-['Google Play','Official · Android','https://play.google.com/store/search?q=%s&c=apps',1],
+['Play Store','Official · Android','https://play.google.com/store/search?q=%s&c=apps',1],
 ['App Store','Official · iPhone / iPad','https://apps.apple.com/us/search?term=%s',1],
 ['Microsoft Store','Official · Windows','https://apps.microsoft.com/search?query=%s',1],
 ['Huawei AppGallery','Official · Huawei phones','https://appgallery.huawei.com/search/%s',1],
@@ -439,7 +447,7 @@ function rulesModal(){modal('Site rules',b=>{const R=RU();b.appendChild(h('div',
  const list=h('div');b.appendChild(list);draw()})}
 function fail(box,e,t,cat){
  box.appendChild(launch(t,cat||'all'));
- box.appendChild(h('div','note',e&&e.error==='no_key'?'Live in-page results switch on when the server runs with GOOGLE_API_KEY. Until then, results open on your chosen engine.':e&&e.error==='quota'?'The free daily search limit has been reached. It resets daily, so here are direct links for now.':'Live results are unavailable right now, so here are direct links instead.'));
+ box.appendChild(h('div','note',e&&e.error==='no_key'?'Live in-page results are not switched on for this server yet. Until then, results open on your chosen engine.':e&&e.error==='quota'?'The free daily search limit has been reached. It resets daily, so here are direct links for now.':'Live results are unavailable right now, so here are direct links instead.'));
 }
 
 /* ---------- instant answers ---------- */
@@ -526,7 +534,7 @@ function appPanel(t,force,tok,sites){
   if(a.f||a.p){const im=logoImg(a.f,a.p,128);im.onload=()=>{lg.style.fontSize='0';lg.style.background='var(--bg2)'};lg.appendChild(im)}
   const m=h('div','m');m.appendChild(h('div','n',a.n));m.appendChild(h('div','d',a.d));
   if(a.s){const s=h('div','d');s.appendChild(A(a.s[1],a.s[0]));m.appendChild(s)}
-  r.appendChild(m);r.appendChild(A('https://play.google.com/store/apps/details?id='+a.p,'Get on Google Play','go'));d.appendChild(r)});
+  r.appendChild(m);r.appendChild(A('https://play.google.com/store/apps/details?id='+a.p,'Get the app','go'));d.appendChild(r)});
  const lab=h('div','sub','Download “'+name+'” from:');lab.style.padding='14px 18px 0';d.appendChild(lab);
  const g=h('div','stores');
  STORES.forEach(s=>{const a=A(s[2].replace('%s',encodeURIComponent(name)),null);a.className=s[3]?'off':'';a.appendChild(h('b',null,s[0]));a.appendChild(h('small',null,s[1]));g.appendChild(a)});
@@ -547,7 +555,7 @@ function appPanel(t,force,tok,sites){
 /* ---------- fallback launcher ---------- */
 function launch(t,cat){
  const d=h('div','pn');d.appendChild(h('h2',null,cat==='all'?'Web results':'Results'));
- const list=cat==='maps'?[['OpenStreetMap',url('maps','',t)],['Google Maps','https://www.google.com/maps/search/'+encodeURIComponent(t)]]:Object.keys(ENG).map(k=>[ENG[k].n,url(cat,k,t)]);
+ const list=cat==='maps'?[['OpenStreetMap',url('maps','',t)],['Maps','https://www.google.com/maps/search/'+encodeURIComponent(t)]]:Object.keys(ENG).map(k=>[ENG[k].n,url(cat,k,t)]);
  list.forEach(x=>{const r=h('div','app');const m=h('div','m');m.appendChild(h('div','n',x[0]+' · '+t));const u=x[1].replace(/^https?:\/\//,'');m.appendChild(h('div','d',u.length>70?u.slice(0,70)+'…':u));r.appendChild(m);r.appendChild(A(x[1],'Open','go'));d.appendChild(r)});return d}
 
 /* ---------- result renderers ---------- */
@@ -807,11 +815,16 @@ function toolbox(){mnu.innerHTML='';
  mnu.appendChild(mi('←','Back',menu));
  mnu.appendChild(h('div','sep'));
  [['🤖','x-AI assistant',()=>xaiChat()],['📝','Notes',()=>notesTasks(0)],['✅','Tasks',()=>notesTasks(1)],['🔐','Password generator',()=>{q.value='password';go('password')}],['🕒','Time & date',()=>{q.value='time';go('time')}],['🎲','Roll a dice',()=>{q.value='dice';go('dice')}],['🎙️','Voice search',()=>$('mic').click()]].forEach(x=>mnu.appendChild(mi(x[0],x[1],()=>{closeMenu();x[2]()})))}
-$('mn').onclick=ev=>{ev.stopPropagation();if(mnu.classList.contains('on'))closeMenu();else{menu();mnu.classList.add('on')}};
+const tbOn=(id,fn)=>{const b=$(id);if(b)b.onclick=ev=>{ev.stopPropagation();closeMenu();fn()}};
+tbOn('tbh',()=>home());tbOn('tbb',()=>bmHist(0));tbOn('tba',()=>xaiChat());tbOn('tbs',()=>settings());
+tbOn('tbt',()=>{toolbox();mnu.classList.add('on')});
+tbOn('tbp',()=>{priv=!priv;$('pvb').classList.toggle('on',priv);rec();toast(priv?'Private mode on: no history saved':'Private mode off')});
+tbOn('tbn',()=>{const dk=getComputedStyle(document.documentElement).colorScheme.indexOf('dark')>-1;const n=dk?'light':'dark';document.documentElement.setAttribute('data-theme',n);store.set('theme',n)});
+{const t=h('button',null,'↑');t.id='totop';t.title='Back to top';t.setAttribute('aria-label','Back to top');t.onclick=()=>window.scrollTo({top:0,behavior:'smooth'});document.body.appendChild(t);window.addEventListener('scroll',()=>t.classList.toggle('on',window.scrollY>600),{passive:true})}
 document.addEventListener('click',e=>{if(!mnu.contains(e.target))closeMenu()});
 
 /* ---------- home: shortcut tiles ---------- */
-const DEF_TILES=[['Google','https://www.google.com'],['Gmail','https://mail.google.com'],['Google Maps','https://maps.google.com'],['YouTube','https://www.youtube.com'],['AppGallery','https://appgallery.huawei.com'],['Huawei Cloud','https://cloud.huawei.com'],['Huawei','https://consumer.huawei.com'],['WhatsApp','https://www.whatsapp.com'],['Herald','https://www.herald.co.zw'],['NewsDay','https://www.newsday.co.zw'],['ZimLive','https://www.zimlive.com'],['GitHub','https://github.com'],['Wikipedia','https://www.wikipedia.org']];
+const DEF_TILES=[['Mail','https://mail.google.com'],['Maps','https://maps.google.com'],['YouTube','https://www.youtube.com'],['AppGallery','https://appgallery.huawei.com'],['Huawei Cloud','https://cloud.huawei.com'],['Huawei','https://consumer.huawei.com'],['WhatsApp','https://www.whatsapp.com'],['Herald','https://www.herald.co.zw'],['NewsDay','https://www.newsday.co.zw'],['ZimLive','https://www.zimlive.com'],['GitHub','https://github.com'],['Wikipedia','https://www.wikipedia.org']];
 function tileBtn(name,href,onclick,fav){const b=h('button','tile');const ic=h('span','ti2');const l=h('b',null,(name||'?').charAt(0).toUpperCase());ic.appendChild(l);
  if(fav){const i=logoImg(fav,'',128);i.onload=()=>{l.style.visibility='hidden'};ic.appendChild(i)}
  b.append(ic,h('span','l',name));b.onclick=onclick;return b}
@@ -820,7 +833,7 @@ function tiles(){const T=$('tiles');T.innerHTML='';const a=store.get('tiles',nul
   const b=tileBtn(x[0],x[1],()=>{if(b._lp){b._lp=false;return}window.open(x[1],'_blank','noopener')},host);
   let tm;const rm=()=>{b._lp=true;if(confirm('Remove “'+x[0]+'” from shortcuts?')){const n=(store.get('tiles',null)||DEF_TILES).filter((_,j)=>j!==i);store.set('tiles',n);tiles()}};
   b.oncontextmenu=e=>{e.preventDefault();rm()};b.ontouchstart=()=>{tm=setTimeout(rm,650)};b.ontouchend=b.ontouchmove=()=>clearTimeout(tm);T.appendChild(b)});
- T.appendChild(tileBtn('More','',()=>modal('Google apps',b=>{const g=h('div','apg');APPSL.forEach(x=>g.appendChild(A(x[1],x[0])));b.appendChild(g)}),''));
+ T.appendChild(tileBtn('More','',()=>modal('Apps',b=>{const g=h('div','apg');APPSL.forEach(x=>g.appendChild(A(x[1],x[0])));b.appendChild(g)}),''));
  T.appendChild(tileBtn('Add','',addTile,''));
  const pl=T.lastChild.querySelector('.ti2 b');pl.textContent='+';pl.style.fontSize='28px'}
 function addTile(){modal('Add shortcut',b=>{
@@ -1073,6 +1086,7 @@ function xaiCard(t){let r=null;try{r=XAI.ask(t,XCTX,{page:true})}catch(e){}if(!r
 const AIMODES=[['auto','Auto'],['ai','AI'],['chatgpt','ChatGPT'],['gemini','Gemini'],['claude','Claude'],['deepseek','DeepSeek'],['grok','Grok'],['llama','LLaMA'],['copilot','Copilot'],['blackbox','Blackbox'],['mistral','Mistral'],['qwen','Qwen'],['aicode','Code'],['mathgpt','Maths'],['aiexplain','Explain'],['aiwrite','Write'],['aisummary','Summarise'],['aigrammar','Fix grammar'],['aitranslate','Translate'],['airecipe','Recipe'],['aiemail','Email'],['aipoem','Poem'],['aistory','Story'],['aiplan','Plan'],['animeai','Anime']];
 const AICHAT=['auto','ai','chatgpt','gemini','claude','deepseek','grok','llama','mistral','qwen','aiexplain','animeai'];
 const aiOn=()=>store.get('aion',true)!==false;
+const _sw={};window.xsSumDone=(id,j)=>{const f=_sw[id];if(f){delete _sw[id];try{f(JSON.parse(j))}catch(e){f({error:'Couldn\u2019t summarize that page.'})}}};
 const _aiw={};window.xsAiDone=(id,j)=>{const f=_aiw[id];if(f){delete _aiw[id];try{f(JSON.parse(j))}catch(e){f({error:'AI failed. Please try again.'})}}};
 function aiNative(cmd,q){return new Promise(res=>{if(!(window.XSApp&&window.XSApp.ai))return res(null);
  const id=Math.random().toString(36).slice(2);const t=setTimeout(()=>{delete _aiw[id];res({error:'AI took too long. Try again.'})},60000);
@@ -1080,6 +1094,8 @@ function aiNative(cmd,q){return new Promise(res=>{if(!(window.XSApp&&window.XSAp
  try{window.XSApp.ai(id,cmd,q,store.get('aikey',''),store.get('aibase',''),store.get('aimodel',''))}catch(e){clearTimeout(t);delete _aiw[id];res(null)}})}
 async function aiAsk(cmd,q){
  let err='';
+ /* inside the app the engine on the phone answers first, so nothing depends on the server */
+ if(window.XSApp&&window.XSApp.ai){const n0=await aiNative(cmd,q);if(n0&&n0.text)return n0;if(n0&&n0.usage)return {error:'Format: '+n0.usage}}
  try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);
   const r=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd,q}),signal:ac.signal});clearTimeout(tm);
   const j=await r.json().catch(()=>({}));
@@ -1233,7 +1249,7 @@ async function translateCard(src,lang,box,tok){
  const j=await jget('https://api.mymemory.translated.net/get?q='+encodeURIComponent(src.slice(0,400))+'&langpair=en|'+code);
  const out=j&&j.responseData&&j.responseData.translatedText;if(!out||/MYMEMORY WARNING/i.test(out)||tok!==st.tok)return;
  const d=h('div','pn');d.appendChild(h('div','big',out));d.appendChild(h('div','sub','English → '+lang.charAt(0).toUpperCase()+lang.slice(1).toLowerCase()+' · "'+src+'"'));
- const lk=h('div');lk.style.cssText='padding:0 18px 14px';lk.appendChild(A('https://translate.google.com/?sl=en&tl='+code+'&text='+encodeURIComponent(src)+'&op=translate','Open in Google Translate','go'));d.appendChild(lk);box.appendChild(d)}
+ const lk=h('div');lk.style.cssText='padding:0 18px 14px';lk.appendChild(A('https://translate.google.com/?sl=en&tl='+code+'&text='+encodeURIComponent(src)+'&op=translate','Open in Translate','go'));d.appendChild(lk);box.appendChild(d)}
 
 /* graphs: "graph x^2", "plot sin(x) from -6 to 6", "y = 2x + 1" */
 function graphCard(expr){
@@ -1273,7 +1289,7 @@ async function mapCard(t,box,tok){
 /* the "More" tab: one tap into other search tools (Scholar, Shopping, Flights, Trends, ...) */
 function moreTools(t){
  const e=encodeURIComponent(t);
- const G=[['Google Scholar','https://scholar.google.com/scholar?q='+e],['Google Books','https://www.google.com/search?tbm=bks&q='+e],['Google Shopping','https://www.google.com/search?tbm=shop&q='+e],['Google Flights','https://www.google.com/travel/flights'],['Google Hotels','https://www.google.com/travel/hotels/'+e],['Google Trends','https://trends.google.com/trends/explore?q='+e],['Google Lens (search by image)','https://lens.google.com/'],['Google Translate','https://translate.google.com/?sl=auto&tl=en&text='+e+'&op=translate'],['Google Finance','https://www.google.com/finance/?q='+e],['Google Patents','https://patents.google.com/?q='+e],['Wolfram Alpha','https://www.wolframalpha.com/input?i='+e],['Wikipedia','https://en.wikipedia.org/w/index.php?search='+e],['arXiv (research papers)','https://arxiv.org/search/?query='+e],['PubMed (medical)','https://pubmed.ncbi.nlm.nih.gov/?term='+e],['Internet Archive','https://archive.org/search?query='+e],['YouTube','https://www.youtube.com/results?search_query='+e],['Reddit','https://www.reddit.com/search/?q='+e],['Stack Overflow','https://stackoverflow.com/search?q='+e],['GitHub','https://github.com/search?q='+e],['Amazon','https://www.amazon.com/s?k='+e]];
+ const G=[['Scholar','https://scholar.google.com/scholar?q='+e],['Books','https://www.google.com/search?tbm=bks&q='+e],['Shopping','https://www.google.com/search?tbm=shop&q='+e],['Flights','https://www.google.com/travel/flights'],['Hotels','https://www.google.com/travel/hotels/'+e],['Trends','https://trends.google.com/trends/explore?q='+e],['Lens (search by image)','https://lens.google.com/'],['Translate','https://translate.google.com/?sl=auto&tl=en&text='+e+'&op=translate'],['Finance','https://www.google.com/finance/?q='+e],['Patents','https://patents.google.com/?q='+e],['Wolfram Alpha','https://www.wolframalpha.com/input?i='+e],['Wikipedia','https://en.wikipedia.org/w/index.php?search='+e],['arXiv (research papers)','https://arxiv.org/search/?query='+e],['PubMed (medical)','https://pubmed.ncbi.nlm.nih.gov/?term='+e],['Internet Archive','https://archive.org/search?query='+e],['YouTube','https://www.youtube.com/results?search_query='+e],['Reddit','https://www.reddit.com/search/?q='+e],['Stack Overflow','https://stackoverflow.com/search?q='+e],['GitHub','https://github.com/search?q='+e],['Amazon','https://www.amazon.com/s?k='+e]];
  const d=h('div','pn');d.appendChild(h('h2',null,'More tools for “'+(t.length>30?t.slice(0,30)+'…':t)+'”'));
  G.forEach(x=>{const r=h('div','app'),m=h('div','m');m.appendChild(h('div','n',x[0]));m.appendChild(h('div','d',x[1].replace(/^https?:\/\//,'').slice(0,60)));r.appendChild(m);r.appendChild(A(x[1],'Open','go'));d.appendChild(r)});return d}
 
@@ -1356,7 +1372,8 @@ const SUMRE=/^(?:summari[sz]e|tl;?dr|sum(?:mary)?(?: of)?)\s+(https?:\/\/\S+)$/i
 async function summaryCard(url,box,tok){
  const d=h('div','pn');let host='';try{host=new URL(url).hostname.replace(/^www\./,'')}catch(e){}
  const hd=h('h2',null,'Page summary ');hd.appendChild(h('small',null,host));d.appendChild(hd);const b=h('div','xb');b.appendChild(h('div','sub','Reading the page\u2026'));d.appendChild(b);box.appendChild(d);
- let j;try{const r=await fetch('/api/summarize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});j=await r.json().catch(()=>({}));if(!r.ok)j={error:j.error||'Couldn\u2019t summarize that page.'}}catch(e){j={error:'Couldn\u2019t reach the server. Check your connection.'}}
+ let j;if(window.XSApp&&window.XSApp.summarize){j=await new Promise(res=>{const id=Math.random().toString(36).slice(2);const tm=setTimeout(()=>{delete _sw[id];res({error:'That took too long. Try again.'})},90000);_sw[id]=r=>{clearTimeout(tm);res(r)};try{window.XSApp.summarize(id,url)}catch(e){clearTimeout(tm);delete _sw[id];res({error:'Couldn\u2019t summarize that page.'})}})}
+ else try{const r=await fetch('/api/summarize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});j=await r.json().catch(()=>({}));if(!r.ok)j={error:j.error||'Couldn\u2019t summarize that page.'}}catch(e){j={error:'Couldn\u2019t reach the server. Check your connection.'}}
  if(tok!==st.tok)return;b.innerHTML='';
  if(j.error){b.appendChild(h('div',null,j.error));b.appendChild(A(url,'Open the page','btn'));return}
  if(j.title){const t=h('b',null,j.title);t.style.display='block';t.style.marginBottom='6px';b.appendChild(t)}
@@ -1535,6 +1552,7 @@ window.addEventListener('popstate',e=>{let s0=e.state;if(!s0){const qq=new URLSe
 $('bk').onclick=()=>{if(history.length>1)history.back();else home()};
 /* open ?q= links, and ask for permissions once on first visit */
 const tb=new URLSearchParams(location.search).get('tab');if(tb&&CATS.some(c=>c[0]===tb))st.cat=tb;
+const dd=new URLSearchParams(location.search).get('do');if(dd)setTimeout(()=>{({ai:()=>xaiChat(),settings:()=>settings(),bookmarks:()=>bmHist(0),history:()=>bmHist(1),tools:()=>{toolbox();mnu.classList.add('on')}}[dd]||(()=>0))()},300);
 const p0=new URLSearchParams(location.search).get('q');if(p0)go(p0);else if(tb==='aimode'||tb==='create')openMode(tb);
 if(!IS_APP&&!store.get('permAsked',false))setTimeout(()=>{if(!document.querySelector('dialog[open]'))openPerm()},1200);
 </script>

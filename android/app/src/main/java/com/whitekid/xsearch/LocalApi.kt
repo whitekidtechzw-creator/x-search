@@ -1,0 +1,427 @@
+package com.whitekid.xsearch
+
+import android.net.Uri
+import android.util.Base64
+import android.webkit.WebResourceResponse
+import org.json.JSONArray
+import org.json.JSONObject
+import org.jsoup.Jsoup
+import org.jsoup.parser.Parser
+import java.io.ByteArrayInputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+
+/**
+ * x-search runs on its own: the website is bundled in the APK and this object answers the page's /api/* calls on the phone.
+ * Live search asks your server first (only when it answers quickly) and otherwise uses the phone's own engine, so the app
+ * keeps working when the server is asleep, busy or switched off. Everything else (suggestions, news, icons, app installs,
+ * wallpaper) is fetched directly from the free public sources.
+ */
+object LocalApi {
+
+    private const val UA =
+        "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
+
+    private val pool = Executors.newFixedThreadPool(8)
+    private val memo = ConcurrentHashMap<String, Pair<Long, String>>()
+    private val iconMemo = ConcurrentHashMap<String, Pair<String, ByteArray>>()
+
+    @Volatile private var serverDownUntil = 0L
+
+    private val ZW_FEEDS = listOf(
+        "myzimbabwe.co.zw" to "https://www.myzimbabwe.co.zw/feed/",
+        "fingaz.co.zw" to "https://fingaz.co.zw/feed/",
+        "herald.co.zw" to "https://www.herald.co.zw/feed/",
+        "newsday.co.zw" to "https://www.newsday.co.zw/feed/",
+        "zimlive.com" to "https://www.zimlive.com/feed/",
+        "newzimbabwe.com" to "https://www.newzimbabwe.com/feed/",
+        "chronicle.co.zw" to "https://www.chronicle.co.zw/feed/",
+        "zimeye.net" to "https://www.zimeye.net/feed/"
+    )
+
+    // ------------------------------------------------------------------ entry point
+
+    /** Answers one /api/... request, or returns null to let it go to the network (used for POST routes). */
+    fun handle(siteUrl: String, uri: Uri, method: String): WebResourceResponse? {
+        if (method != "GET") return null
+        val path = uri.path ?: return null
+        return try {
+            when (path) {
+                "/api/search" -> search(siteUrl, uri)
+                "/api/suggest" -> suggest(uri)
+                "/api/feed" -> feed(uri)
+                "/api/icon" -> icon(uri)
+                "/api/apps" -> apps(uri)
+                "/api/wallpaper" -> wallpaper()
+                "/api/team" -> remoteOnly(siteUrl, uri)
+                "/api/ai/models" -> null
+                else -> null
+            }
+        } catch (e: Exception) {
+            json(502, JSONObject().put("error", "unavailable"))
+        }
+    }
+
+    // ------------------------------------------------------------------ search
+
+    private fun search(siteUrl: String, uri: Uri): WebResourceResponse {
+        val t0 = uri.getQueryParameter("type") ?: "web"
+        val type = if (t0 == "images" || t0 == "videos" || t0 == "news") t0 else "web"
+        val q = (uri.getQueryParameter("q") ?: "").trim().take(300)
+        if (q.isEmpty()) return json(200, JSONObject().put("results", JSONArray()))
+        val page = (uri.getQueryParameter("offset")?.toIntOrNull() ?: 0).coerceIn(0, 9)
+        val tf = uri.getQueryParameter("tf") ?: ""
+
+        val key = "s|$type|$q|$page|$tf"
+        cached(key, 6 * 3600_000L)?.let { return jsonRaw(200, it) }
+
+        // 1. your server (richer results), only if it answers quickly
+        remote(siteUrl, uri)?.let { body ->
+            try {
+                if ((JSONObject(body).optJSONArray("results")?.length() ?: 0) > 0) { keep(key, body); return jsonRaw(200, body) }
+            } catch (e: Exception) { }
+        }
+        // 2. the phone's own engine
+        val list = try {
+            when (type) {
+                "images" -> localImages(q, page)
+                "news" -> localNews(q, page)
+                "videos" -> localVideos(q, page)
+                else -> localWeb(q, page, tf)
+            }
+        } catch (e: Exception) { emptyList() }
+        if (list.isEmpty()) return json(502, JSONObject().put("error", "search_failed"))
+        val out = JSONObject().put("results", JSONArray(list)).toString()
+        keep(key, out)
+        return jsonRaw(200, out)
+    }
+
+    private fun item(title: String, url: String, desc: String, thumb: String = "", age: String = ""): JSONObject {
+        val host = hostOf(url)
+        return JSONObject().put("title", title).put("url", url).put("desc", desc).put("thumb", thumb)
+            .put("host", host).put("fav", "").put("age", age).put("dur", "")
+    }
+
+    private fun localWeb(q: String, page: Int, tf: String): List<JSONObject> {
+        val a = ddgWeb(q, page, tf)
+        if (a.isNotEmpty()) return a
+        return bingWeb(q, page)
+    }
+
+    /** DuckDuckGo's lite HTML page, 30 results per request; we hand back 10 per page like the server does. */
+    private fun ddgWeb(q: String, page: Int, tf: String): List<JSONObject> {
+        val block = page / 3
+        var u = "https://html.duckduckgo.com/html/?q=" + enc(q) + (if (block > 0) "&s=${block * 30}&dc=${block * 30 + 1}" else "")
+        if (tf in listOf("d", "w", "m", "y")) u += "&df=$tf"
+        val html = get(u, 9000) ?: return emptyList()
+        val doc = Jsoup.parse(html, "https://duckduckgo.com/")
+        val out = ArrayList<JSONObject>()
+        for (r in doc.select("div.result")) {
+            if (r.hasClass("result--ad")) continue
+            val a = r.selectFirst("a.result__a") ?: continue
+            var href = a.attr("href")
+            if (href.startsWith("//")) href = "https:$href"
+            val real = Uri.parse(href).getQueryParameter("uddg") ?: href
+            if (!real.startsWith("http")) continue
+            val sn = r.selectFirst(".result__snippet")?.text() ?: ""
+            out.add(item(a.text(), real, sn))
+        }
+        val from = (page % 3) * 10
+        return out.drop(from).take(10)
+    }
+
+    private fun bingWeb(q: String, page: Int): List<JSONObject> {
+        val html = get("https://www.bing.com/search?q=" + enc(q) + "&first=${page * 10 + 1}&setlang=en", 9000) ?: return emptyList()
+        val doc = Jsoup.parse(html, "https://www.bing.com/")
+        val out = ArrayList<JSONObject>()
+        for (r in doc.select("li.b_algo")) {
+            val a = r.selectFirst("h2 a") ?: continue
+            val real = unwrapBing(a.attr("href"))
+            if (!real.startsWith("http")) continue
+            val sn = r.selectFirst(".b_caption p, p.b_lineclamp2, .b_algoSlug")?.text() ?: ""
+            out.add(item(a.text(), real, sn))
+        }
+        return out.take(10)
+    }
+
+    private fun unwrapBing(href: String): String {
+        if (!href.contains("bing.com/ck/a")) return href
+        val u = Uri.parse(href).getQueryParameter("u") ?: return href
+        return try {
+            val raw = if (u.startsWith("a1")) u.substring(2) else u
+            String(Base64.decode(raw, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP), Charsets.UTF_8)
+        } catch (e: Exception) { href }
+    }
+
+    private fun localVideos(q: String, page: Int): List<JSONObject> {
+        val all = localWeb("$q site:youtube.com", page, "")
+        return all.filter { val u = it.optString("url"); u.contains("youtube.com/watch") || u.contains("youtu.be/") || u.contains("youtube.com/shorts/") }
+            .map { it.put("title", it.optString("title").removeSuffix(" - YouTube")) }
+    }
+
+    private fun localImages(q: String, page: Int): List<JSONObject> {
+        val html = get("https://www.bing.com/images/search?q=" + enc(q) + "&first=${page * 20 + 1}&count=20&setlang=en", 9000) ?: return emptyList()
+        val doc = Jsoup.parse(html, "https://www.bing.com/")
+        val out = ArrayList<JSONObject>()
+        for (a in doc.select("a.iusc")) {
+            val m = try { JSONObject(a.attr("m")) } catch (e: Exception) { continue }
+            val img = m.optString("murl"); val thumb = m.optString("turl")
+            if (!img.startsWith("https")) continue
+            val page0 = m.optString("purl").ifEmpty { img }
+            val host = hostOf(page0)
+            out.add(JSONObject().put("title", m.optString("t").replace(Regex("[\\uE000-\\uE001]"), "")).put("url", page0).put("desc", "")
+                .put("thumb", thumb.ifEmpty { img }).put("img", img).put("host", host).put("fav", "").put("age", "").put("source", host))
+        }
+        return out.take(20)
+    }
+
+    private fun localNews(q: String, page: Int): List<JSONObject> {
+        val xml = get("https://www.bing.com/news/search?q=" + enc(q) + "&format=rss&first=${page * 10 + 1}&setlang=en", 9000) ?: return emptyList()
+        return bingRss(xml).take(12)
+    }
+
+    private fun bingRss(xml: String): List<JSONObject> {
+        val doc = Jsoup.parse(xml, "", Parser.xmlParser())
+        val out = ArrayList<JSONObject>()
+        for (it in doc.select("item")) {
+            var title = ""; var link = ""; var desc = ""; var img = ""; var src = ""; var pub = ""
+            for (c in it.children()) {
+                when (c.tagName().lowercase()) {
+                    "title" -> title = c.text()
+                    "link" -> link = c.text()
+                    "description" -> desc = Jsoup.parse(c.text()).text()
+                    "news:image" -> img = c.text()
+                    "news:source" -> src = c.text()
+                    "pubdate" -> pub = c.text()
+                }
+            }
+            val real = Uri.parse(link).getQueryParameter("url") ?: link
+            if (title.isEmpty() || !real.startsWith("http")) continue
+            val o = item(title, real, desc, img.replace("http://", "https://"), ageOf(pub))
+            if (src.isNotEmpty()) o.put("source", src)
+            out.add(o)
+        }
+        return out
+    }
+
+    // ------------------------------------------------------------------ suggestions, feed
+
+    private fun suggest(uri: Uri): WebResourceResponse {
+        val q = (uri.getQueryParameter("q") ?: "").trim().take(100)
+        if (q.isEmpty()) return json(200, JSONObject().put("s", JSONArray()))
+        val key = "g|$q"
+        cached(key, 3600_000L)?.let { return jsonRaw(200, it) }
+        val body = get("https://duckduckgo.com/ac/?type=list&q=" + enc(q), 4000)
+        val out = JSONObject().put("s", JSONArray())
+        try {
+            val arr = JSONArray(body ?: "[]").optJSONArray(1)
+            if (arr != null) { val s = JSONArray(); for (i in 0 until minOf(8, arr.length())) s.put(arr.getString(i)); out.put("s", s) }
+        } catch (e: Exception) { }
+        val txt = out.toString(); keep(key, txt)
+        return jsonRaw(200, txt)
+    }
+
+    private fun feed(uri: Uri): WebResourceResponse {
+        val world = uri.getQueryParameter("r") == "world"
+        val key = "f|" + (if (world) "w" else "z")
+        cached(key, if (world) 3 * 3600_000L else 15 * 60_000L)?.let { return jsonRaw(200, it) }
+        val items = ArrayList<JSONObject>()
+        var label = "Top stories"
+        if (!world) {
+            label = "Zimbabwe news"
+            val jobs = ZW_FEEDS.map { (domain, url) -> pool.submit(java.util.concurrent.Callable { rss(domain, url) }) }
+            val all = jobs.flatMap { runCatching { it.get() }.getOrDefault(emptyList()) }.sortedByDescending { it.first }
+            val per = HashMap<String, Int>(); val seen = HashSet<String>()
+            for ((_, o) in all) {
+                val h = o.optString("host"); val u = o.optString("url")
+                if (!seen.add(u) || (per[h] ?: 0) >= 3 || items.size >= 20) continue
+                per[h] = (per[h] ?: 0) + 1; items.add(o)
+            }
+        }
+        if (items.size < 3) {
+            label = "Top stories"
+            val xml = get("https://www.bing.com/news/search?q=" + enc(if (world) "world news today" else "top news today") + "&format=rss&setlang=en", 9000)
+            if (xml != null) items.addAll(bingRss(xml).take(12))
+        }
+        if (items.isEmpty()) return json(502, JSONObject().put("error", "feed_failed"))
+        val txt = JSONObject().put("results", JSONArray(items)).put("label", label).toString()
+        keep(key, txt)
+        return jsonRaw(200, txt)
+    }
+
+    private fun rss(domain: String, url: String): List<Pair<Long, JSONObject>> {
+        val xml = get(url, 7000) ?: return emptyList()
+        val doc = Jsoup.parse(xml.take(800_000), "", Parser.xmlParser())
+        val out = ArrayList<Pair<Long, JSONObject>>()
+        for (it in doc.select("item").take(8)) {
+            val title = it.selectFirst("title")?.text()?.replace(Regex("\\s+"), " ")?.trim() ?: continue
+            val link = (it.selectFirst("link")?.text() ?: it.selectFirst("guid")?.text() ?: "").replace("http://", "https://")
+            val host = hostOf(link)
+            if (title.isEmpty() || !(host == domain || host.endsWith(".$domain"))) continue
+            var thumb = ""
+            for (c in it.children()) {
+                val n = c.tagName().lowercase()
+                if ((n == "media:content" || n == "media:thumbnail" || n == "enclosure") && c.hasAttr("url")) {
+                    val ty = c.attr("type"); if (ty.isEmpty() || ty.startsWith("image/")) { thumb = c.attr("url"); break }
+                }
+            }
+            if (thumb.isEmpty()) {
+                val body = (it.selectFirst("content|encoded")?.text() ?: "") + " " + (it.selectFirst("description")?.text() ?: "")
+                thumb = Regex("<img[^>]*?src=[\"']([^\"']+)[\"']", RegexOption.IGNORE_CASE).find(body)?.groupValues?.get(1) ?: ""
+            }
+            thumb = thumb.replace("http://", "https://")
+            if (!thumb.startsWith("https://") || Regex("emoji|gravatar|pixel|1x1|avatar|logo", RegexOption.IGNORE_CASE).containsMatchIn(thumb)) thumb = ""
+            val ts = parseDate(it.selectFirst("pubDate")?.text() ?: "")
+            out.add(ts to item(title.take(200), link, "", thumb, ageOf(it.selectFirst("pubDate")?.text() ?: "")))
+        }
+        return out
+    }
+
+    // ------------------------------------------------------------------ icons, apps, wallpaper
+
+    private fun icon(uri: Uri): WebResourceResponse {
+        val d = (uri.getQueryParameter("d") ?: "").lowercase().removePrefix("www.")
+        val p = uri.getQueryParameter("p") ?: ""
+        val key = "$p|$d"
+        iconMemo[key]?.let { return WebResourceResponse(it.first, null, ByteArrayInputStream(it.second)) }
+        val urls = ArrayList<String>()
+        if (p.matches(Regex("[A-Za-z0-9._]{3,150}"))) {
+            val html = get("https://play.google.com/store/apps/details?id=" + enc(p) + "&hl=en&gl=US", 7000)
+            val m = html?.let { Regex("<meta property=\"og:image\" content=\"([^\"]+)\"").find(it)?.groupValues?.get(1) }
+            if (m != null && m.startsWith("https://play-lh.googleusercontent.com/")) urls.add(m)
+        }
+        if (d.matches(Regex("[a-z0-9.-]{3,100}\\.[a-z]{2,}"))) {
+            urls.add("https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=" + enc("https://$d") + "&size=128")
+            urls.add("https://icons.duckduckgo.com/ip3/$d.ico")
+            urls.add("https://www.google.com/s2/favicons?domain=" + enc(d) + "&sz=128")
+        }
+        for (u in urls) {
+            val r = bytes(u, 7000) ?: continue
+            if (r.second.size < 100) continue
+            if (iconMemo.size > 300) iconMemo.clear()
+            iconMemo[key] = r
+            return WebResourceResponse(r.first, null, ByteArrayInputStream(r.second))
+        }
+        return json(404, JSONObject().put("error", "no_icon"))
+    }
+
+    private fun apps(uri: Uri): WebResourceResponse {
+        val q = (uri.getQueryParameter("q") ?: "").trim().take(60)
+        if (q.length < 2) return json(200, JSONObject().put("apps", JSONArray()))
+        val key = "a|" + q.lowercase()
+        cached(key, 3600_000L)?.let { return jsonRaw(200, it) }
+        val body = get("https://ws75.aptoide.com/api/7/apps/search/query=" + enc(q) + "/limit=8", 9000)
+            ?: return json(502, JSONObject().put("error", "apps_unavailable"))
+        val list = JSONObject(body).optJSONObject("datalist")?.optJSONArray("list") ?: JSONArray()
+        val apps = JSONArray()
+        for (i in 0 until list.length()) {
+            val a = list.getJSONObject(i); val f = a.optJSONObject("file") ?: JSONObject()
+            val rank = (f.optJSONObject("malware")?.optString("rank") ?: "UNKNOWN").uppercase()
+            val url = https(f.optString("path").ifEmpty { f.optString("path_alt") })
+            if (a.optString("name").isEmpty() || url.isEmpty() || rank == "CRITICAL" || apps.length() >= 6) continue
+            apps.put(JSONObject().put("name", a.optString("name")).put("pkg", a.optString("package")).put("icon", https(a.optString("icon")))
+                .put("size", a.optLong("size", f.optLong("filesize", 0))).put("ver", f.optString("vername")).put("updated", a.optString("updated"))
+                .put("downloads", a.optJSONObject("stats")?.optLong("downloads", 0L) ?: 0L)
+                .put("rating", a.optJSONObject("stats")?.optJSONObject("rating")?.optDouble("avg", 0.0) ?: 0.0)
+                .put("url", url).put("rank", rank).put("store", a.optJSONObject("store")?.optString("name") ?: ""))
+        }
+        val txt = JSONObject().put("apps", apps).toString(); keep(key, txt)
+        return jsonRaw(200, txt)
+    }
+
+    private fun wallpaper(): WebResourceResponse {
+        cached("wall", 3 * 3600_000L)?.let { return jsonRaw(200, it) }
+        val body = get("https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=en-US", 9000)
+            ?: return json(502, JSONObject().put("error", "wallpaper_unavailable"))
+        val i = JSONObject(body).optJSONArray("images")?.optJSONObject(0)
+            ?: return json(502, JSONObject().put("error", "wallpaper_unavailable"))
+        val txt = JSONObject().put("img", "https://www.bing.com" + i.optString("url")).put("title", i.optString("title"))
+            .put("copyright", i.optString("copyright")).put("link", i.optString("copyrightlink")).toString()
+        keep("wall", txt)
+        return jsonRaw(200, txt)
+    }
+
+    /** team cards still come from your server (they need the sports feed code in sports.js) */
+    private fun remoteOnly(siteUrl: String, uri: Uri): WebResourceResponse {
+        val body = remote(siteUrl, uri) ?: return json(503, JSONObject().put("error", "offline"))
+        return jsonRaw(200, body)
+    }
+
+    // ------------------------------------------------------------------ page summary (called from the JS bridge)
+
+    /** reads a public page and returns its title and readable text, or null */
+    fun readPage(url: String): Pair<String, String>? {
+        val host = hostOf(url)
+        if (!url.startsWith("http") || host.isEmpty() || host == "localhost" || Regex("^(10\\.|127\\.|192\\.168\\.|169\\.254\\.|172\\.(1[6-9]|2\\d|3[01])\\.)").containsMatchIn(host)) return null
+        val html = get(url, 10000) ?: return null
+        val doc = Jsoup.parse(html, url)
+        doc.select("script,style,noscript,nav,footer,header,form,aside,svg,iframe").remove()
+        val main = doc.selectFirst("article, main") ?: doc.body() ?: return null
+        val text = main.text().replace(Regex("\\s+"), " ").trim()
+        if (text.length < 120) return null
+        return doc.title() to text.take(9000)
+    }
+
+    // ------------------------------------------------------------------ plumbing
+
+    private fun remote(siteUrl: String, uri: Uri): String? {
+        if (System.currentTimeMillis() < serverDownUntil) return null
+        return try {
+            val c = URL(siteUrl + uri.path + (uri.encodedQuery?.let { "?$it" } ?: "")).openConnection() as HttpURLConnection
+            c.connectTimeout = 4000; c.readTimeout = 7000; c.setRequestProperty("User-Agent", UA)
+            if (c.responseCode == 200) c.inputStream.bufferedReader().use { it.readText() } else null
+        } catch (e: Exception) {
+            serverDownUntil = System.currentTimeMillis() + 5 * 60_000L
+            null
+        }
+    }
+
+    private fun get(url: String, timeout: Int): String? = try {
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.connectTimeout = timeout; c.readTimeout = timeout; c.instanceFollowRedirects = true
+        c.setRequestProperty("User-Agent", UA); c.setRequestProperty("Accept-Language", "en-US,en;q=0.9")
+        if (c.responseCode in 200..299) c.inputStream.bufferedReader().use { it.readText() } else null
+    } catch (e: Exception) { null }
+
+    private fun bytes(url: String, timeout: Int): Pair<String, ByteArray>? = try {
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.connectTimeout = timeout; c.readTimeout = timeout; c.instanceFollowRedirects = true
+        c.setRequestProperty("User-Agent", UA)
+        if (c.responseCode in 200..299) {
+            val type = (c.contentType ?: "image/png").substringBefore(';')
+            if (type.startsWith("image/")) type to c.inputStream.use { it.readBytes() } else null
+        } else null
+    } catch (e: Exception) { null }
+
+    private fun cached(k: String, ttl: Long): String? = memo[k]?.let { if (System.currentTimeMillis() - it.first < ttl) it.second else null }
+    private fun keep(k: String, v: String) { if (memo.size > 300) memo.clear(); memo[k] = System.currentTimeMillis() to v }
+
+    private fun json(code: Int, o: JSONObject) = jsonRaw(code, o.toString())
+    private fun jsonRaw(code: Int, body: String) = WebResourceResponse(
+        "application/json", "utf-8", code, if (code == 200) "OK" else "Error",
+        mapOf("Cache-Control" to "no-store"), ByteArrayInputStream(body.toByteArray(Charsets.UTF_8))
+    )
+
+    private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
+    private fun https(u: String) = if (u.startsWith("http://")) "https://" + u.substring(7) else u
+    private fun hostOf(u: String) = try { Uri.parse(u).host?.removePrefix("www.") ?: "" } catch (e: Exception) { "" }
+
+    private val dateFormats = listOf("EEE, dd MMM yyyy HH:mm:ss Z", "EEE, dd MMM yyyy HH:mm:ss zzz", "yyyy-MM-dd'T'HH:mm:ssXXX")
+    private fun parseDate(s: String): Long {
+        for (f in dateFormats) try { return java.text.SimpleDateFormat(f, java.util.Locale.US).parse(s.trim())?.time ?: continue } catch (e: Exception) { }
+        return 0L
+    }
+    private fun ageOf(s: String): String {
+        val t = parseDate(s); if (t == 0L) return ""
+        val m = maxOf(0L, (System.currentTimeMillis() - t) / 60000)
+        return when {
+            m < 60 -> maxOf(1L, m).toString() + "m ago"
+            m < 1440 -> (m / 60).toString() + "h ago"
+            m < 10080 -> (m / 1440).toString() + "d ago"
+            else -> java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(t))
+        }
+    }
+}

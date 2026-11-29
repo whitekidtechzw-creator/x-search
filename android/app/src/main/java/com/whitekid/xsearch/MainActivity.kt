@@ -151,6 +151,14 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         bstore = BrowserStore(applicationContext)
+        if (android.os.Build.VERSION.SDK_INT >= 24) {
+            android.webkit.ServiceWorkerController.getInstance().setServiceWorkerClient(object : android.webkit.ServiceWorkerClient() {
+                override fun shouldInterceptRequest(request: WebResourceRequest?): WebResourceResponse? {
+                    val r = request ?: return null
+                    return if (r.url.host == siteHost) serveSite(r) else null
+                }
+            })
+        }
         DownloadEngine.init(applicationContext)
 
         bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
@@ -171,16 +179,10 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
             setPadding(dp(16), 0, dp(16), 0)
             setOnClickListener { backToSite() }
         }
-        val topMenu = TextView(this).apply {
-            text = "\u22EE"; setTextColor(Color.WHITE); textSize = 20f; gravity = Gravity.CENTER
-            setPadding(dp(16), 0, dp(16), 0)
-            setOnClickListener { showMenu() }
-        }
         browserBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; setBackgroundColor(Color.parseColor("#1F2023")); visibility = View.GONE
             addView(closeBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
             addView(barHost, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
-            addView(topMenu, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
         }
 
         // find-in-page bar
@@ -208,7 +210,7 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
             addView(fbtn("\u2715") { hideFind() }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
         }
 
-        // bottom navigation: back, forward, home, tabs, menu
+        // navigation bar (now at the top): back, forward, home, tabs, menu
         fun nbtn(label: String, f: () -> Unit) = TextView(this).apply {
             text = label; setTextColor(Color.WHITE); textSize = 20f; gravity = Gravity.CENTER; setOnClickListener { f() }
         }
@@ -221,7 +223,7 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
             setOnClickListener { showTabs() }
         }
         val tabsCell = FrameLayout(this).apply { addView(navTabs, FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER)) }
-        val navMenu = nbtn("\u22EE") { showMenu() }
+        val navMenu = nbtn("\u2630") { showMenu() }
         val nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; setBackgroundColor(Color.parseColor("#1F2023"))
             listOf<View>(navBack, navFwd, navHome, tabsCell, navMenu).forEach {
@@ -276,11 +278,11 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
         }
 
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(nav, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(50)))
         col.addView(browserBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)))
         col.addView(root, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         col.addView(dlStrip, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         col.addView(findBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)))
-        col.addView(nav, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(50)))
         fullHolder = FrameLayout(this).apply { setBackgroundColor(Color.BLACK); visibility = View.GONE }
         val frame = FrameLayout(this)
         frame.addView(col, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
@@ -454,7 +456,14 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
             "Block ads & trackers: " + (if (bstore.adblock) "on (" + blocked.get() + " blocked)" else "off"),
             "Copy page link",
             "Clear history, cookies & cache",
-            "About x-search"
+            "About x-search",
+            "x-AI assistant",
+            "x-search settings",
+            "Scroll to top",
+            "Close all tabs",
+            "Go to copied link",
+            "Text size: " + web.settings.textZoom + "% (tap to change)",
+            if (web.settings.blockNetworkImages) "\u2713 Data saver on (images hidden)" else "Data saver (hide images)"
         )
         AlertDialog.Builder(this).setItems(items) { _, i ->
             when (i) {
@@ -505,11 +514,46 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
                         web.reload()
                     }
                     .setNegativeButton("Cancel", null).show()
+                20 -> {
+                    val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    val c = cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()?.trim().orEmpty()
+                    when {
+                        c.isEmpty() -> Toast.makeText(this, "Nothing copied yet", Toast.LENGTH_SHORT).show()
+                        c.startsWith("http://") || c.startsWith("https://") -> web.loadUrl(c)
+                        else -> web.loadUrl("$siteUrl/?q=" + Uri.encode(c))
+                    }
+                }
+                21 -> {
+                    val next = when (web.settings.textZoom) { 100 -> 115; 115 -> 130; 130 -> 85; else -> 100 }
+                    tabs.forEach { it.web.settings.textZoom = next }
+                    Toast.makeText(this, "Text size $next%", Toast.LENGTH_SHORT).show()
+                }
+                22 -> {
+                    val on = !web.settings.blockNetworkImages
+                    tabs.forEach { it.web.settings.blockNetworkImages = on }
+                    Toast.makeText(this, if (on) "Data saver on: images hidden" else "Data saver off", Toast.LENGTH_SHORT).show()
+                    web.reload()
+                }
+                16 -> openSiteAction("ai")
+                17 -> openSiteAction("settings")
+                18 -> web.scrollTo(0, 0)
+                19 -> {
+                    while (tabs.size > 1) closeTab(tabs.size - 1)
+                    web.loadUrl("$siteUrl/")
+                }
                 15 -> AlertDialog.Builder(this).setTitle("x-search " + BuildConfig.VERSION_NAME)
                     .setMessage("Developed by Whitekid Techzw x Sancho Tech\n\nSearch, AI Mode, tabs, a download manager with pause and install, and more in one app.")
                     .setPositiveButton("OK", null).show()
             }
         }.show()
+    }
+
+    // open x-AI / settings on the x-search site (loads the site first when you are on another page)
+    private fun openSiteAction(what: String) {
+        val u = web.url ?: ""
+        if (u.startsWith(siteUrl)) web.evaluateJavascript(
+            "(function(){var f={ai:window.xaiChat,settings:window.settings}[" + JSONObject.quote(what) + "];if(f)f()})()", null
+        ) else web.loadUrl("$siteUrl/?do=$what")
     }
 
     private fun itemActions(item: BrowserStore.Item, bookmark: Boolean) {
@@ -860,6 +904,21 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
         }
     }
 
+    /** page, icons and /api/* for the x-search site come from inside the app (assets/web + LocalApi) */
+    private fun serveSite(r: WebResourceRequest): WebResourceResponse? {
+        val p = r.url.path ?: "/"
+        if (p.startsWith("/api/")) return LocalApi.handle(siteUrl, r.url, r.method)
+        if (r.method != "GET") return null
+        val (file, mime) = when (p) {
+            "", "/", "/index.html" -> "x-search.html" to "text/html"
+            "/icon.svg" -> "icon.svg" to "image/svg+xml"
+            "/manifest.webmanifest" -> "manifest.webmanifest" to "application/manifest+json"
+            "/sw.js" -> "sw.js" to "application/javascript"
+            else -> return null
+        }
+        return try { WebResourceResponse(mime, "utf-8", assets.open("web/$file")) } catch (e: Exception) { null }
+    }
+
     // true only while the page on screen is your own x-search site (other sites must not use the app bridge)
     private fun onSite(): Boolean = Uri.parse(web.url ?: "").host == siteHost
 
@@ -886,6 +945,35 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
                     }
                     runOnUiThread {
                         asker.evaluateJavascript("window.xsAiDone && window.xsAiDone(" + JSONObject.quote(rid) + "," + JSONObject.quote(out) + ")", null)
+                    }
+                }.start()
+            }
+        }
+
+        /** summarize a page on the phone: reads the page, asks the on-device AI engine, answers through window.xsSumDone(id, json) */
+        @JavascriptInterface
+        fun summarize(id: String?, url: String?) {
+            val rid = id ?: return
+            val u = url ?: return
+            runOnUiThread {
+                if (!onSite()) return@runOnUiThread
+                val asker = web
+                Thread {
+                    val out = try {
+                        val page = LocalApi.readPage(u)
+                        if (page == null) JSONObject().put("error", "Couldn\u2019t read that page.").toString()
+                        else {
+                            val prompt = "Summarise this web page in 4 to 6 short bullet points, then one line starting with \"Takeaway:\".\n\nTitle: " +
+                                page.first + "\n\nPage text:\n" + page.second
+                            val r = JSONObject(AiEngine.run(applicationContext, "ai", prompt, null, null, null))
+                            if (r.optString("text").isEmpty()) JSONObject().put("error", "AI is not answering right now. Try again in a moment.").toString()
+                            else JSONObject().put("title", page.first).put("text", r.optString("text")).put("url", u).toString()
+                        }
+                    } catch (e: Exception) {
+                        JSONObject().put("error", "Couldn\u2019t summarize that page.").toString()
+                    }
+                    runOnUiThread {
+                        asker.evaluateJavascript("window.xsSumDone && window.xsSumDone(" + JSONObject.quote(rid) + "," + JSONObject.quote(out) + ")", null)
                     }
                 }.start()
             }
@@ -966,11 +1054,12 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
         }
 
         override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
-            if (!bstore.adblock) return null
             val r = request ?: return null
-            if (r.isForMainFrame) return null
             val host = r.url.host ?: return null
-            if (host == siteHost) return null
+            // the x-search website itself is bundled in the app and answered on the phone: no server needed
+            if (host == siteHost) return serveSite(r)
+            if (!bstore.adblock) return null
+            if (r.isForMainFrame) return null
             if (Trackers.isTracker(host)) {
                 blocked.incrementAndGet()
                 return WebResourceResponse("text/plain", "utf-8", java.io.ByteArrayInputStream(ByteArray(0)))
