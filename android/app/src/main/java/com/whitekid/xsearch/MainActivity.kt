@@ -115,6 +115,12 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
     private lateinit var stripInfo: TextView
     private lateinit var stripBtn: TextView
     private lateinit var stripBar: ProgressBar
+    private lateinit var navRow: LinearLayout
+    private lateinit var navPill: LinearLayout
+    private lateinit var homeIcon: ImageView
+    private lateinit var closeX: TextView
+    private lateinit var stripCloseBtn: TextView
+    private val findBtnList = ArrayList<TextView>()
     private var stripItem: DlItem? = null
     private val stripHidden = HashSet<Long>()
     private val sessionStart = System.currentTimeMillis()
@@ -155,6 +161,7 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        AppTheme.apply(this)
         super.onCreate(savedInstanceState)
         bstore = BrowserStore(applicationContext)
         DownloadEngine.init(applicationContext)
@@ -178,6 +185,7 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
             setPadding(dp(16), 0, dp(16), 0)
             setOnClickListener { backToSite() }
         }
+        closeX = closeBtn
         browserBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; setBackgroundColor(Color.parseColor("#1F2023")); visibility = View.GONE
             addView(closeBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -199,7 +207,7 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
         fun fbtn(label: String, f: () -> Unit) = TextView(this).apply {
             text = label; setTextColor(Color.WHITE); textSize = 18f; gravity = Gravity.CENTER
             setPadding(dp(12), 0, dp(12), 0); setOnClickListener { f() }
-        }
+        }.also { findBtnList.add(it) }
         findBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; setBackgroundColor(Color.parseColor("#2A2B30")); visibility = View.GONE
             addView(findInput, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
@@ -213,6 +221,7 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
         navBack = TextView(this)
         navFwd = TextView(this)
         val homeBtn = icon("home").apply { setPadding(dp(12), dp(12), dp(12), dp(12)); setOnClickListener { web.loadUrl("$siteUrl/") } }
+        homeIcon = homeBtn
         lockView = icon("lock", cMut())
         navUrl = TextView(this).apply {
             setTextColor(cTx()); textSize = 15f; maxLines = 1; gravity = Gravity.CENTER_VERTICAL
@@ -233,6 +242,7 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
         }
         val tabsCell = FrameLayout(this).apply { addView(navTabs, FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER)) }
         navMenuBtn = icon("dots").apply { setPadding(dp(12), dp(12), dp(12), dp(12)); setOnClickListener { showMenu() } }
+        navPill = pill
         val nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setBackgroundColor(cBg())
             setPadding(dp(4), dp(4), dp(4), dp(4))
@@ -241,6 +251,8 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
             addView(tabsCell, LinearLayout.LayoutParams(dp(48), dp(48)))
             addView(navMenuBtn, LinearLayout.LayoutParams(dp(48), dp(48)))
         }
+
+        navRow = nav
 
         // download strip: the app being downloaded, MB so far, Pause / Continue, and Install when it is done
         stripTitle = TextView(this).apply {
@@ -261,11 +273,12 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
             setPadding(dp(12), 0, dp(4), 0)
             setOnClickListener { stripItem?.let { stripHidden.add(it.id) }; updateStrip() }
         }
+        stripCloseBtn = stripClose
         stripBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 1000
-            progressTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#8B5CF6"))
+            progressTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#1A73E8"))
             progressBackgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#3A3C43"))
-            indeterminateTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#8B5CF6"))
+            indeterminateTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#1A73E8"))
         }
         val stripTexts = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -301,6 +314,7 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
         setContentView(frame)
         window.statusBarColor = cBg(); window.navigationBarColor = cBg()
         WindowInsetsControllerCompat(window, window.decorView).apply { isAppearanceLightStatusBars = !nightUi; isAppearanceLightNavigationBars = !nightUi }
+        repaintChrome()
 
         addTab(null, true)
 
@@ -450,7 +464,37 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
     }
 
     // ---- theme helpers (Google colours, follow the phone's light/dark setting) ----
-    private val nightUi get() = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+    private val nightUi get() = AppTheme.dark(this)
+
+    /** repaints the bars, strip and find bar for the current light / dark choice */
+    private fun repaintChrome() {
+        val p = Pal(this)
+        val bg = cBg(); val tx = cTx(); val mu = cMut()
+        navRow.setBackgroundColor(bg)
+        navPill.background = GradientDrawable().apply { setColor(bg); setStroke(dp(2), tx); cornerRadius = dp(24).toFloat() }
+        navTabs.setTextColor(tx)
+        navTabs.background = GradientDrawable().apply { setStroke(dp(2), tx); cornerRadius = dp(6).toFloat() }
+        navUrl.setTextColor(tx)
+        lockView.setColorFilter(mu)
+        homeIcon.setColorFilter(tx)
+        navMenuBtn.setColorFilter(tx)
+        browserBar.setBackgroundColor(p.card2)
+        closeX.setTextColor(tx)
+        barHost.setTextColor(tx)
+        findBar.setBackgroundColor(p.card2)
+        findInput.setTextColor(tx)
+        findInput.setHintTextColor(mu)
+        findCount.setTextColor(mu)
+        for (b in findBtnList) b.setTextColor(tx)
+        dlStrip.setBackgroundColor(p.card2)
+        stripTitle.setTextColor(tx)
+        stripInfo.setTextColor(mu)
+        stripCloseBtn.setTextColor(mu)
+        stripBar.progressBackgroundTintList = android.content.res.ColorStateList.valueOf(p.track)
+        window.statusBarColor = bg
+        window.navigationBarColor = bg
+        WindowInsetsControllerCompat(window, window.decorView).apply { isAppearanceLightStatusBars = !p.dark; isAppearanceLightNavigationBars = !p.dark }
+    }
     private fun cBg() = Color.parseColor(if (nightUi) "#202124" else "#FFFFFF")
     private fun cTx() = Color.parseColor(if (nightUi) "#E8EAED" else "#202124")
     private fun cMut() = Color.parseColor(if (nightUi) "#9AA0A6" else "#5F6368")
@@ -974,10 +1018,10 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
     // ---- the tabs table: a grid of all open tabs ----
     private fun showTabs() {
         val dlg = android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
-        val rootV = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.parseColor("#121316")) }
-        val title = TextView(this).apply { setTextColor(Color.WHITE); textSize = 20f; setPadding(dp(16), dp(16), dp(16), dp(8)) }
+        val rootV = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Pal(this@MainActivity).page) }
+        val title = TextView(this).apply { setTextColor(cTx()); textSize = 20f; setPadding(dp(16), dp(16), dp(16), dp(8)) }
         fun tbtn(label: String, f: () -> Unit) = TextView(this).apply {
-            text = label; setTextColor(Color.parseColor("#9C8CFF")); textSize = 16f
+            text = label; setTextColor(Pal(this@MainActivity).accTx); textSize = 16f
             setPadding(dp(14), dp(16), dp(14), dp(8)); setOnClickListener { f() }
         }
         val head = LinearLayout(this).apply {
@@ -997,22 +1041,22 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
             val c = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(10), dp(12), dp(12))
                 background = GradientDrawable().apply {
-                    setColor(Color.parseColor("#1F2023")); cornerRadius = dp(14).toFloat()
-                    if (i == curIdx) setStroke(dp(2), Color.parseColor("#6F5BFF"))
+                    setColor(Pal(this@MainActivity).card); cornerRadius = dp(14).toFloat()
+                    if (i == curIdx) setStroke(dp(2), Color.parseColor("#1A73E8"))
                 }
                 setOnClickListener { selectTab(i); dlg.dismiss() }
             }
             val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             top.addView(TextView(this).apply {
-                text = host.ifBlank { "\u2014" }.removePrefix("www.").take(22); setTextColor(Color.parseColor("#9AA0A6")); textSize = 12f; maxLines = 1
+                text = host.ifBlank { "\u2014" }.removePrefix("www.").take(22); setTextColor(cMut()); textSize = 12f; maxLines = 1
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             top.addView(TextView(this).apply {
-                text = "\u2715"; setTextColor(Color.WHITE); textSize = 16f; setPadding(dp(10), 0, 0, dp(6))
+                text = "\u2715"; setTextColor(cTx()); textSize = 16f; setPadding(dp(10), 0, 0, dp(6))
                 setOnClickListener { closeTab(i); dlg.dismiss(); if (tabs.size > 0) showTabs() }
             })
             c.addView(top)
             c.addView(TextView(this).apply {
-                text = label.take(70); setTextColor(Color.WHITE); textSize = 15f; maxLines = 3
+                text = label.take(70); setTextColor(cTx()); textSize = 15f; maxLines = 3
                 minLines = 3; ellipsize = android.text.TextUtils.TruncateAt.END
             })
             return c
@@ -1261,8 +1305,8 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
         }
         stripTitle.text = meta?.label ?: d.title.ifBlank { d.name }
         stripInfo.text = Fmt.shortLine(d)
-        val green = Color.parseColor("#22C55E")
-        val purple = Color.parseColor("#8B5CF6")
+        val green = Color.parseColor("#188038")
+        val purple = Color.parseColor("#1A73E8")
         fun paintBtn(label: String, color: Int) {
             stripBtn.text = label
             stripBtn.background = GradientDrawable().apply { setColor(color); cornerRadius = dp(20).toFloat() }
@@ -1402,6 +1446,18 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
         }
 
         /** open the Downloads screen */
+        @JavascriptInterface
+        fun setTheme(mode: String?) {
+            val m = (mode ?: "").let { if (it == "light" || it == "dark") it else "" }
+            runOnUiThread {
+                if (m != AppTheme.get(this@MainActivity)) {
+                    AppTheme.set(this@MainActivity, m)
+                    repaintChrome()
+                    updateStrip()
+                }
+            }
+        }
+
         @JavascriptInterface
         fun openDownloads() {
             runOnUiThread { if (onSite()) startActivity(Intent(this@MainActivity, DownloadsActivity::class.java)) }

@@ -39,6 +39,19 @@ Read an answer aloud with the **Read aloud** button (uses the phone's text-to-sp
 Question-style searches show an **AI Overview** card. Settings > **AI Overview (auto)** makes it answer automatically; otherwise it waits for your tap.
 Unlike Google you see which engine answered, can **ask another model** (Gemini, ChatGPT, Claude, DeepSeek, Grok) with one tap to compare, copy, have it read aloud, or continue in chat.
 
+## New in v25: one theme everywhere + browser features
+- **Theme**: Settings > Theme (Auto / Light / Dark) now drives the whole app. The site tells the app through `XSApp.setTheme`, and `AppTheme.kt` keeps the choice. The Downloads screen, tabs grid, download strip, find bar, top bar and dialogs all follow it (white and grey in light, charcoal in dark, Google blue accents).
+- **Search page**: ↖ on a suggestion fills the box without searching, plus a Trending searches list under your history.
+- **Lens** button in the search pill (opens Google Lens).
+- **Result menu** (⋮): Share, Search this site, Open in new tab, Copy link, Summarize, Bookmark, Boost / Block site.
+- **Discover-style topics** on the home feed: Zimbabwe, World, Sports, Tech, Business, Entertainment, Health, Science (`/api/feed?r=`; redeploy `server.js`).
+
+## New in v24: phone-browser look
+Home, search and results now follow a phone browser (like the Huawei browser):
+- **Home**: top bar (home, search pill, menu), shortcut tiles (7 + **More**), AI Mode / Create chips, news feed with small and big-image cards.
+- **Search page**: tap the bar on a phone and a full-screen page opens with a back arrow, your search history (CLEAR) and live suggestions. Phone back or the arrow closes it.
+- **Results**: Google-style header (back, x-search, bookmark, avatar, menu), search pill with X and mic, tab strip, and result cards with site name, full URL, a three-dot menu and a blue title.
+
 ## New in v16 (app 1.7): a full browser app
 Developed by **Whitekid Techzw x Sancho Tech**.
 - **Bottom bar**: back, forward, home, tabs, menu. The phone's back button also goes back through your searches, closes find/fullscreen, then closes the tab.

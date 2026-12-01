@@ -235,17 +235,20 @@ async function zimFeed() {
   });
   return items.map(({ ts, ...rest }) => rest);
 }
+const FEED_Q = { world: 'top news today', sport: 'sports news today', tech: 'technology news today', business: 'business news today', entertainment: 'entertainment news today', health: 'health news today', science: 'science news today' };
+const FEED_LABEL = { zw: 'Zimbabwe news', world: 'Top stories', sport: 'Sports', tech: 'Technology', business: 'Business', entertainment: 'Entertainment', health: 'Health', science: 'Science' };
 app.get('/api/feed', async (req, res) => {
-  const region = req.query.r === 'world' ? 'world' : 'zw';
+  const region = FEED_Q[req.query.r] ? req.query.r : 'zw';
   const ck = 'feed:' + region, hit = cget(ck, region === 'zw' ? 900000 : 10800000);
   if (hit) return res.json(hit);
   if (region === 'zw') {
-    try { const items = await zimFeed(); if (items.length >= 3) { const out = { results: items, label: 'Zimbabwe news' }; cset(ck, out); return res.json(out); } } catch (e) {}
+    try { const items = await zimFeed(); if (items.length >= 3) { const out = { results: items, label: FEED_LABEL.zw }; cset(ck, out); return res.json(out); } } catch (e) {}
   }
   if (!GKEY && !BKEY) return res.status(503).json({ error: 'no_key' });
   try {
-    const r = GKEY ? await googleSearch('news', 'top news today', 0) : await braveSearch('news', 'top news today', 0, null, null);
-    const out = { results: r.filter(x => x.title && x.url).slice(0, 12), label: 'Top stories' };
+    const fq = FEED_Q[region] || FEED_Q.world;
+    const r = GKEY ? await googleSearch('news', fq, 0) : await braveSearch('news', fq, 0, null, null);
+    const out = { results: r.filter(x => x.title && x.url).slice(0, 12), label: FEED_LABEL[region] || 'Top stories' };
     cset(ck, out);
     res.json(out);
   } catch (e) {

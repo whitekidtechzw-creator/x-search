@@ -58,13 +58,15 @@ class DownloadsActivity : AppCompatActivity(), DownloadEngine.Listener {
         }
     }
 
-    private val BG = Color.parseColor("#121316")
-    private val CARD = Color.parseColor("#1F2023")
-    private val SUB = Color.parseColor("#A8ACB6")
-    private val ACC = Color.parseColor("#8B5CF6")
-    private val OK = Color.parseColor("#22C55E")
-    private val BAD = Color.parseColor("#EF4444")
-    private val GREY = Color.parseColor("#3A3C43")
+    private lateinit var P: Pal
+    private var BG = 0
+    private var CARD = 0
+    private var SUB = 0
+    private var ACC = 0
+    private var OK = 0
+    private var BAD = 0
+    private var GREY = 0
+    private var TX = 0
     private val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
     private val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
 
@@ -80,31 +82,34 @@ class DownloadsActivity : AppCompatActivity(), DownloadEngine.Listener {
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        AppTheme.apply(this)
         super.onCreate(savedInstanceState)
         DownloadEngine.init(applicationContext)
+        P = Pal(this)
+        BG = P.page; CARD = P.card; SUB = P.sub; ACC = P.acc; OK = P.ok; BAD = P.bad; GREY = P.track; TX = P.tx
 
         val back = TextView(this).apply {
-            text = "\u2190"; setTextColor(Color.WHITE); textSize = 22f; gravity = Gravity.CENTER
+            text = "\u2190"; setTextColor(TX); textSize = 22f; gravity = Gravity.CENTER
             setPadding(dp(16), 0, dp(12), 0)
             setOnClickListener { finish() }
         }
         val title = TextView(this).apply {
-            text = "Downloads"; setTextColor(Color.WHITE); textSize = 19f
+            text = "Downloads"; setTextColor(TX); textSize = 19f
             typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER_VERTICAL
         }
         val add = TextView(this).apply {
-            text = "+"; setTextColor(Color.WHITE); textSize = 26f; gravity = Gravity.CENTER
+            text = "+"; setTextColor(TX); textSize = 26f; gravity = Gravity.CENTER
             setPadding(dp(14), 0, dp(14), 0)
             setOnClickListener { addLink() }
         }
         val more = TextView(this).apply {
-            text = "\u22EE"; setTextColor(Color.WHITE); textSize = 22f; gravity = Gravity.CENTER
+            text = "\u22EE"; setTextColor(TX); textSize = 22f; gravity = Gravity.CENTER
             setPadding(dp(14), 0, dp(16), 0)
             setOnClickListener { showMore() }
         }
         val head = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(CARD)
+            setBackgroundColor(P.bar)
             addView(back, LinearLayout.LayoutParams(WRAP, MATCH))
             addView(title, LinearLayout.LayoutParams(0, MATCH, 1f))
             addView(add, LinearLayout.LayoutParams(WRAP, MATCH))
@@ -139,11 +144,11 @@ class DownloadsActivity : AppCompatActivity(), DownloadEngine.Listener {
             addView(body, LinearLayout.LayoutParams(MATCH, 0, 1f))
         }
         setContentView(col)
-        window.statusBarColor = CARD
+        window.statusBarColor = P.bar
         window.navigationBarColor = BG
         WindowInsetsControllerCompat(window, col).apply {
-            isAppearanceLightStatusBars = false
-            isAppearanceLightNavigationBars = false
+            isAppearanceLightStatusBars = !P.dark
+            isAppearanceLightNavigationBars = !P.dark
         }
 
         refresh()
@@ -244,6 +249,7 @@ class DownloadsActivity : AppCompatActivity(), DownloadEngine.Listener {
 
     private fun paint(t: TextView, label: String, fill: Int) {
         t.text = label
+        t.setTextColor(if (fill == GREY) TX else Color.WHITE)
         t.background = GradientDrawable().apply { setColor(fill); cornerRadius = dp(20).toFloat() }
     }
 
@@ -275,7 +281,7 @@ class DownloadsActivity : AppCompatActivity(), DownloadEngine.Listener {
             iconCell.addView(emoji, FrameLayout.LayoutParams(MATCH, MATCH))
             iconCell.addView(img, FrameLayout.LayoutParams(MATCH, MATCH))
 
-            title.setTextColor(Color.WHITE)
+            title.setTextColor(TX)
             title.textSize = 16f
             title.typeface = Typeface.DEFAULT_BOLD
             title.maxLines = 1
@@ -284,7 +290,7 @@ class DownloadsActivity : AppCompatActivity(), DownloadEngine.Listener {
             sub.textSize = 12f
             sub.maxLines = 1
             sub.ellipsize = android.text.TextUtils.TruncateAt.END
-            status.setTextColor(Color.WHITE)
+            status.setTextColor(TX)
             status.textSize = 13f
             status.setPadding(0, dp(4), 0, 0)
 
@@ -379,7 +385,7 @@ class DownloadsActivity : AppCompatActivity(), DownloadEngine.Listener {
 
             // status text and buttons
             status.text = Fmt.status(d)
-            status.setTextColor(if (d.state == DlItem.FAILED && !d.autoRetry) BAD else Color.WHITE)
+            status.setTextColor(if (d.state == DlItem.FAILED && !d.autoRetry) BAD else TX)
             secondary.visibility = View.VISIBLE
             when (d.state) {
                 DlItem.DOWNLOADING, DlItem.QUEUED -> {
