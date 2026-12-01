@@ -39,6 +39,22 @@ Read an answer aloud with the **Read aloud** button (uses the phone's text-to-sp
 Question-style searches show an **AI Overview** card. Settings > **AI Overview (auto)** makes it answer automatically; otherwise it waits for your tap.
 Unlike Google you see which engine answered, can **ask another model** (Gemini, ChatGPT, Claude, DeepSeek, Grok) with one tap to compare, copy, have it read aloud, or continue in chat.
 
+## New in v27: features browsers took years to build
+- **Quick actions** (Chrome): type `clear history`, `dark mode`, `incognito`, `bookmarks`, `settings`, `data saver`, `translate page`... and an **Action** row appears in the suggestions.
+- **Collections & Reading list** (Edge/Bing): on any result tap the three dots > **Read later** or **Save to collection**. Open them from the menu > Collections & reading list. Copy a list, remove items, make your own collections.
+- **Advanced search** (Google): menu > Advanced search builds exact phrase, any of, none of, site, file type and date for you.
+- **SafeSearch** and **Data saver** in Settings (SafeSearch is passed to Google/Brave/DuckDuckGo; Data saver hides thumbnails to save mobile data).
+- **Stock card** (`stock apple`, `tsla stock`, `stock msft`) with a 30-day chart, from Stooq through `/api/stock`.
+- **Public holidays** (`holidays zimbabwe`, `public holidays kenya 2027`) with a countdown.
+- **TV show card** (`tv show breaking bad`, `series the office`) with rating, genres and the next episode.
+**Redeploy `server.js` and `freesearch.js`** (stock route + SafeSearch).
+
+## New in v26: one search line, YouTube videos, fixed screen
+- **One search line**: the results page is now a single line (back, search bar, menu) with the tabs under it, like the phone browser. Tap the bar to open the full-screen search page with history and suggestions.
+- **YouTube videos**: a "YouTube videos" strip in All and a full Videos tab, taken straight from YouTube (`freesearch.js`, no API key). Tap a video to play it inside the app; "Open on YouTube" is there if a video blocks embedding.
+- **No more "Web results" link list**: if live results can't load you get a short message and **Try again**. The server falls back to DuckDuckGo for web/news and Wikimedia Commons for images when there is no Google/Brave key or the quota is used up. **Redeploy `server.js` and add `freesearch.js` to the repo.**
+- **Fixed screen**: header stays pinned, no sideways drift or pull-bounce, no pinch-zoom inside the app, time filters scroll away instead of making the header tall, the video strip reserves its space so the page does not jump.
+
 ## New in v25: one theme everywhere + browser features
 - **Theme**: Settings > Theme (Auto / Light / Dark) now drives the whole app. The site tells the app through `XSApp.setTheme`, and `AppTheme.kt` keeps the choice. The Downloads screen, tabs grid, download strip, find bar, top bar and dialogs all follow it (white and grey in light, charcoal in dark, Google blue accents).
 - **Search page**: ↖ on a suggestion fills the box without searching, plus a Trending searches list under your history.

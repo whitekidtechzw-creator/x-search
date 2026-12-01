@@ -15,7 +15,7 @@ app.use((req, res, next) => {
 
 // Only these files are public (the old express.static exposed server.js itself).
 const send = f => (req, res) => res.sendFile(path.join(__dirname, f));
-app.get('/healthz', (req, res) => res.json({ ok: true, live: !!(GKEY || BKEY), ai: true, aiKey: !!process.env.AI_API_KEY }));
+app.get('/healthz', (req, res) => res.json({ ok: true, live: true, ai: true, aiKey: !!process.env.AI_API_KEY }));
 app.get('/', send('x-search.html'));
 app.get('/manifest.webmanifest', send('manifest.webmanifest'));
 app.get('/sw.js', (req, res) => { res.set('Service-Worker-Allowed', '/'); res.sendFile(path.join(__dirname, 'sw.js')); });
@@ -107,8 +107,9 @@ function gNorm(type, x) {
   return { title: x.title || '', url: x.link || '', desc: (x.snippet || '').replace(/\s+/g, ' '), thumb: /^https:/.test(th) ? th : '',
     host: x.displayLink || '', fav: favOf(x.displayLink), age: '', dur: '' };
 }
-async function googleSearch(type, q, page, tf) {
+async function googleSearch(type, q, page, tf, safe) {
   const p = new URLSearchParams({ key: GKEY, cx: GCX, q, num: '10', start: String(page * 10 + 1) });
+  if (safe) p.set('safe', 'active');
   if (type === 'images') p.set('searchType', 'image');
   if (type === 'videos') p.set('siteSearch', 'youtube.com');
   if (type === 'news') { p.set('q', q + ' news'); p.set('dateRestrict', 'm1'); p.set('sort', 'date'); }
@@ -128,9 +129,9 @@ function bNorm(type, x) {
   if (type === 'videos') o.dur = (x.video && x.video.duration) || '';
   return o;
 }
-async function braveSearch(type, q, offset, lat, lon, tf) {
+async function braveSearch(type, q, offset, lat, lon, tf, safe) {
   if (type === 'images' && offset > 0) return [];
-  const p = new URLSearchParams({ q, count: type === 'images' ? '60' : '15', safesearch: 'moderate' });
+  const p = new URLSearchParams({ q, count: type === 'images' ? '60' : '15', safesearch: safe ? 'strict' : 'moderate' });
   if (type !== 'images') p.set('offset', String(offset));
   if (tf && type !== 'images') p.set('freshness', { d: 'pd', w: 'pw', m: 'pm', y: 'py' }[tf]);
   const headers = { Accept: 'application/json', 'X-Subscription-Token': BKEY };
@@ -146,25 +147,37 @@ const sports = require('./sports'), extras = require('./extras');
 app.get('/api/team', sports.teamRoute);
 app.get('/api/apps', extras.appsRoute);
 app.get('/api/wallpaper', extras.wallpaperRoute);
+const free = require('./freesearch');
+app.get('/api/stock', free.stockRoute);
+const PAGE = 10;
+// Videos come straight from YouTube (no key needed). Web/news use Google or Brave when a key is set,
+// and fall back to DuckDuckGo when there is no key or the daily quota is used up. Images fall back to Wikimedia Commons.
+async function keylessSearch(type, q, offset, safe) {
+  if (type === 'videos') return (await free.youtube(q)).slice(offset * PAGE, offset * PAGE + PAGE);
+  if (type === 'images') return offset ? [] : await free.commonsImages(q);
+  return await free.ddg(q, offset, type === 'news', safe);
+}
 app.get('/api/search', async (req, res) => {
-  if (!GKEY && !BKEY) return res.status(503).json({ error: 'no_key' });
   const type = EP[req.query.type] ? req.query.type : 'web';
   const q = String(req.query.q || '').trim().slice(0, 300);
   if (!q) return res.json({ results: [] });
   const offset = Math.min(9, Math.max(0, parseInt(req.query.offset) || 0));
   const lat = num(req.query.lat), lon = num(req.query.lon);
   const tf = ['d', 'w', 'm', 'y'].includes(req.query.tf) ? req.query.tf : '';
-  const ck = [GKEY ? 'g' : 'b', type, q, offset, lat, lon, tf].join('|');
+  const safe = req.query.safe === '1';
+  const ck = [GKEY ? 'g' : BKEY ? 'b' : 'f', type, q, offset, lat, lon, tf, safe ? 's' : ''].join('|');
   const ttl = type === 'news' ? 3600000 : 21600000; // news 1h, everything else 6h (saves daily quota)
   const hit = cget(ck, ttl);
   if (hit) return res.json(hit);
+  const done = results => { const out = { results }; if (results.length) cset(ck, out); return res.json(out); };
   try {
-    const results = GKEY ? await googleSearch(type, q, offset, tf) : await braveSearch(type, q, offset, lat, lon, tf);
-    const out = { results };
-    cset(ck, out);
-    res.json(out);
+    if (type === 'videos') { const v = await keylessSearch(type, q, offset, safe); if (v.length || offset) return done(v); }
+    if (GKEY || BKEY) {
+      try { return done(GKEY ? await googleSearch(type, q, offset, tf, safe) : await braveSearch(type, q, offset, lat, lon, tf, safe)); }
+      catch (e) { if (type === 'videos') throw e; /* quota or upstream error: try the free source below */ }
+    }
+    return done(await keylessSearch(type, q, offset, safe));
   } catch (e) {
-    if (e.code === 'quota') return res.status(429).json({ error: 'quota' });
     res.status(500).json({ error: 'search_failed' });
   }
 });
