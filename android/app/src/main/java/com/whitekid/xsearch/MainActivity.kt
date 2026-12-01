@@ -10,6 +10,9 @@ import android.text.InputType
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import android.widget.ImageView
+import android.widget.PopupWindow
+import androidx.appcompat.widget.SwitchCompat
 import android.widget.ScrollView
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -91,6 +94,9 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
     private lateinit var navBack: TextView
     private lateinit var navFwd: TextView
     private lateinit var navTabs: TextView
+    private lateinit var navUrl: TextView
+    private lateinit var lockView: ImageView
+    private lateinit var navMenuBtn: ImageView
     private lateinit var findBar: LinearLayout
     private lateinit var findInput: EditText
     private lateinit var findCount: TextView
@@ -156,6 +162,7 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
         bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
             visibility = View.GONE
+            progressTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#1A73E8"))
         }
         val root = FrameLayout(this)
         tabHost = root
@@ -202,25 +209,37 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
             addView(fbtn("\u2715") { hideFind() }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
         }
 
-        // navigation bar (now at the top): back, forward, home, tabs, menu
-        fun nbtn(label: String, f: () -> Unit) = TextView(this).apply {
-            text = label; setTextColor(Color.WHITE); textSize = 20f; gravity = Gravity.CENTER; setOnClickListener { f() }
+        // top bar in the style of the Huawei browser: home, address pill, tab counter, menu
+        navBack = TextView(this)
+        navFwd = TextView(this)
+        val homeBtn = icon("home").apply { setPadding(dp(12), dp(12), dp(12), dp(12)); setOnClickListener { web.loadUrl("$siteUrl/") } }
+        lockView = icon("lock", cMut())
+        navUrl = TextView(this).apply {
+            setTextColor(cTx()); textSize = 15f; maxLines = 1; gravity = Gravity.CENTER_VERTICAL
+            ellipsize = android.text.TextUtils.TruncateAt.END; text = "Search or enter URL"
         }
-        navBack = nbtn("\u2190") { if (web.canGoBack()) web.goBack() else Toast.makeText(this, "Nothing to go back to", Toast.LENGTH_SHORT).show() }
-        navFwd = nbtn("\u2192") { if (web.canGoForward()) web.goForward() }
-        val navHome = nbtn("\uD83C\uDFE0") { web.loadUrl("$siteUrl/") }
+        val pill = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = GradientDrawable().apply { setColor(cBg()); setStroke(dp(2), cTx()); cornerRadius = dp(24).toFloat() }
+            setPadding(dp(14), 0, dp(14), 0)
+            addView(lockView, LinearLayout.LayoutParams(dp(18), dp(18)).apply { rightMargin = dp(8) })
+            addView(navUrl, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+            setOnClickListener { editAddress() }
+        }
         navTabs = TextView(this).apply {
-            setTextColor(Color.WHITE); textSize = 12f; gravity = Gravity.CENTER
-            background = GradientDrawable().apply { setStroke(dp(2), Color.WHITE); cornerRadius = dp(6).toFloat() }
+            setTextColor(cTx()); textSize = 13f; gravity = Gravity.CENTER
+            background = GradientDrawable().apply { setStroke(dp(2), cTx()); cornerRadius = dp(6).toFloat() }
             setOnClickListener { showTabs() }
         }
-        val tabsCell = FrameLayout(this).apply { addView(navTabs, FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER)) }
-        val navMenu = nbtn("\u2630") { showMenu() }
+        val tabsCell = FrameLayout(this).apply { addView(navTabs, FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER)) }
+        navMenuBtn = icon("dots").apply { setPadding(dp(12), dp(12), dp(12), dp(12)); setOnClickListener { showMenu() } }
         val nav = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; setBackgroundColor(Color.parseColor("#1F2023"))
-            listOf<View>(navBack, navFwd, navHome, tabsCell, navMenu).forEach {
-                addView(it, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
-            }
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setBackgroundColor(cBg())
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            addView(homeBtn, LinearLayout.LayoutParams(dp(48), dp(48)))
+            addView(pill, LinearLayout.LayoutParams(0, dp(46), 1f).apply { setMargins(dp(4), 0, dp(4), 0) })
+            addView(tabsCell, LinearLayout.LayoutParams(dp(48), dp(48)))
+            addView(navMenuBtn, LinearLayout.LayoutParams(dp(48), dp(48)))
         }
 
         // download strip: the app being downloaded, MB so far, Pause / Continue, and Install when it is done
@@ -270,7 +289,7 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
         }
 
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        col.addView(nav, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(50)))
+        col.addView(nav, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(60)))
         col.addView(browserBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)))
         col.addView(root, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         col.addView(dlStrip, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -280,6 +299,8 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
         frame.addView(col, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         frame.addView(fullHolder, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         setContentView(frame)
+        window.statusBarColor = cBg(); window.navigationBarColor = cBg()
+        WindowInsetsControllerCompat(window, window.decorView).apply { isAppearanceLightStatusBars = !nightUi; isAppearanceLightNavigationBars = !nightUi }
 
         addTab(null, true)
 
@@ -313,6 +334,7 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
         val s = w.settings
         s.javaScriptEnabled = true
         s.domStorageEnabled = true
+        s.allowFileAccess = true
         s.setGeolocationEnabled(true)
         s.javaScriptCanOpenWindowsAutomatically = true
         s.setSupportMultipleWindows(true)
@@ -353,7 +375,7 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
     private fun addTab(url: String?, switchTo: Boolean): Tab {
         val w = newWebView()
         val sr = SwipeRefreshLayout(this).apply {
-            setColorSchemeColors(Color.parseColor("#6F5BFF"))
+            setColorSchemeColors(Color.parseColor("#1A73E8"))
             addView(w, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             setOnRefreshListener { w.reload() }
             setOnChildScrollUpCallback { _, _ -> w.scrollY > 0 }
@@ -427,37 +449,149 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
         (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(findInput.windowToken, 0)
     }
 
+    // ---- theme helpers (Google colours, follow the phone's light/dark setting) ----
+    private val nightUi get() = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+    private fun cBg() = Color.parseColor(if (nightUi) "#202124" else "#FFFFFF")
+    private fun cTx() = Color.parseColor(if (nightUi) "#E8EAED" else "#202124")
+    private fun cMut() = Color.parseColor(if (nightUi) "#9AA0A6" else "#5F6368")
+    private fun cDiv() = Color.parseColor(if (nightUi) "#3C4043" else "#E0E0E0")
+    private fun icon(name: String, color: Int = cTx()): ImageView {
+        val id = resources.getIdentifier("ic_n_$name", "drawable", packageName)
+        return ImageView(this).apply { setImageResource(id); setColorFilter(color); scaleType = ImageView.ScaleType.FIT_CENTER }
+    }
+
+    // ---- address pill: tap to type a web address or a search ----
+    private fun editAddress() {
+        val cur = web.url ?: ""
+        val input = EditText(this).apply {
+            setSingleLine(); setText(if (cur.startsWith(siteUrl)) "" else cur); hint = "Search or enter URL"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            imeOptions = EditorInfo.IME_ACTION_GO; setPadding(dp(20), dp(14), dp(20), dp(14)); selectAll()
+        }
+        val dlg = AlertDialog.Builder(this).setView(input)
+            .setPositiveButton("Go") { _, _ -> goTo(input.text.toString()) }
+            .setNegativeButton("Cancel", null).create()
+        input.setOnEditorActionListener { _, _, _ -> goTo(input.text.toString()); dlg.dismiss(); true }
+        dlg.show()
+        input.requestFocus()
+        dlg.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+    }
+
+    private fun goTo(raw: String) {
+        val t = raw.trim()
+        if (t.isEmpty()) return
+        val hasScheme = Regex("^[A-Za-z][A-Za-z0-9+.-]*://.+").matches(t)
+        val looksUrl = !t.contains(' ') && t.contains('.')
+        val target = if (hasScheme) t else if (looksUrl) "https://$t" else "$siteUrl/?q=" + Uri.encode(t)
+        val th = Uri.parse(target).host
+        if (isFocusBlocked(th)) { focusPage(web, th ?: ""); return }
+        web.loadUrl(target)
+    }
+
+    private class MRow(val idx: Int, val ic: String, val label: String, val tog: Boolean? = null)
+
+    private fun showPopupMenu(act: (Int) -> Unit, priv: Boolean, night: Boolean) {
+        val url = web.url ?: ""
+        val isWeb = url.startsWith("http://") || url.startsWith("https://")
+        val t = tabs[curIdx]
+        val dl = DownloadEngine.activeCount().let { if (it > 0) " ($it active)" else "" }
+        val groups = listOf(
+            listOf(
+                MRow(3, "star", if (isWeb && bstore.isBookmarked(url)) "Remove bookmark" else "Add to bookmarks"),
+                MRow(26, "a2hs", "Add to home screen"), MRow(1, "find", "Find in page"),
+                MRow(8, "translate", "Translate"), MRow(9, "share", "Share")),
+            listOf(
+                MRow(4, "bm", "Bookmarks"), MRow(5, "hist", "History"), MRow(6, "dl", "Downloads$dl"),
+                MRow(23, "priv", "Private mode", priv), MRow(24, "moon", "Night mode", night),
+                MRow(2, "desktop", "Desktop site", t.desktop)),
+            listOf(
+                MRow(0, "plus", "New tab"), MRow(16, "ai", "x-AI assistant"), MRow(7, "ai", "Summarize this page (AI)"),
+                MRow(12, "shield", "Block ads & trackers" + if (bstore.adblock) " (" + blocked.get() + ")" else "", bstore.adblock),
+                MRow(22, "img", "Data saver", web.settings.blockNetworkImage),
+                MRow(21, "text", "Text size: " + web.settings.textZoom + "%"),
+                MRow(13, "link", "Copy page link"), MRow(20, "link", "Go to copied link"),
+                MRow(35, "reader", "Reader view"), MRow(36, "speaker", "Read page aloud"),
+                MRow(37, "qr", "QR code for this page"), MRow(34, "gear", "Site settings"),
+                MRow(10, "ext", "Open in browser"), MRow(11, "print", "Print / save as PDF"), MRow(18, "up", "Scroll to top")),
+            listOf(
+                MRow(29, "link", "Clean tracking links", bstore.cleanLinks),
+                MRow(30, "shield", "Hide cookie banners", bstore.cookieHide),
+                MRow(31, "moon", "Dark pages", bstore.darkPages),
+                MRow(27, "dl", "Save page offline"), MRow(28, "bm", "Saved pages"),
+                MRow(38, "clock", if (focusActive()) "Focus mode: on (tap to stop)" else "Focus mode", focusActive()),
+                MRow(32, "flame", "Burn session now"), MRow(33, "flame", "Burn on exit", bstore.autoBurn)),
+            listOf(
+                MRow(14, "clear", "Clear browsing data"), MRow(19, "close", "Close all tabs"),
+                MRow(17, "gear", "Settings"), MRow(15, "info", "About x-search"), MRow(25, "power", "Exit"))
+        )
+        val card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(8), 0, dp(8)) }
+        val sv = ScrollView(this).apply {
+            background = GradientDrawable().apply { setColor(cBg()); cornerRadius = dp(24).toFloat() }
+            clipToOutline = true; addView(card)
+        }
+        val w = minOf(dp(330), resources.displayMetrics.widthPixels - dp(24))
+        val popup = PopupWindow(sv, w, (resources.displayMetrics.heightPixels * 0.8).toInt(), true)
+        popup.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+        popup.elevation = dp(12).toFloat()
+        popup.isOutsideTouchable = true
+
+        // top row: back, forward, home, page info, refresh
+        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(8), 0, dp(8), dp(4)) }
+        listOf("back", "fwd", "home", "info", "reload").forEachIndexed { n, name ->
+            val on = when (n) { 0 -> web.canGoBack(); 1 -> web.canGoForward(); else -> true }
+            val b = icon(name).apply {
+                setPadding(dp(14), dp(14), dp(14), dp(14)); alpha = if (on) 1f else 0.35f
+                setOnClickListener {
+                    popup.dismiss()
+                    when (n) {
+                        0 -> if (web.canGoBack()) web.goBack()
+                        1 -> if (web.canGoForward()) web.goForward()
+                        2 -> web.loadUrl("$siteUrl/")
+                        3 -> AlertDialog.Builder(this@MainActivity).setTitle(web.title?.takeIf { it.isNotBlank() } ?: "x-search")
+                            .setMessage(url + "\n\n" + (if (url.startsWith("https://")) "Connection is secure (HTTPS)." else "Connection is not encrypted."))
+                            .setPositiveButton("OK", null).show()
+                        else -> web.reload()
+                    }
+                }
+            }
+            top.addView(b, LinearLayout.LayoutParams(0, dp(48), 1f))
+        }
+        card.addView(top)
+
+        groups.forEachIndexed { gi, rows ->
+            if (gi >= 0) card.addView(View(this).apply { setBackgroundColor(cDiv()) },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply { setMargins(dp(24), dp(4), dp(24), dp(4)) })
+            rows.forEach { r ->
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(24), 0, dp(20), 0); isClickable = true
+                    val tv = android.util.TypedValue(); context.theme.resolveAttribute(android.R.attr.selectableItemBackground, tv, true)
+                    setBackgroundResource(tv.resourceId)
+                    setOnClickListener { popup.dismiss(); act(r.idx) }
+                }
+                row.addView(icon(r.ic, cTx()), LinearLayout.LayoutParams(dp(24), dp(24)))
+                row.addView(TextView(this).apply { text = r.label; setTextColor(cTx()); textSize = 16f; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END },
+                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(20) })
+                if (r.tog != null) {
+                    row.addView(SwitchCompat(this).apply {
+                        isChecked = r.tog; isClickable = false; isFocusable = false
+                        val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+                        thumbTintList = android.content.res.ColorStateList(states, intArrayOf(Color.parseColor("#1A73E8"), cMut()))
+                        trackTintList = android.content.res.ColorStateList(states, intArrayOf(Color.parseColor("#A8C7FA"), cDiv()))
+                    })
+                }
+                card.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)))
+            }
+        }
+        popup.showAsDropDown(navMenuBtn, 0, -dp(8), Gravity.END)
+    }
+
     // ---- menu ----
     private fun showMenu() {
         val url = web.url ?: ""
         val isWeb = url.startsWith("http://") || url.startsWith("https://")
         val t = tabs[curIdx]
-        val items = arrayOf(
-            "New tab",
-            "Find in page",
-            if (t.desktop) "\u2713 Desktop site (tap for mobile)" else "Desktop site",
-            if (isWeb && bstore.isBookmarked(url)) "\u2605 Remove bookmark" else "\u2606 Bookmark this page",
-            "Bookmarks",
-            "History",
-            "Downloads" + DownloadEngine.activeCount().let { if (it > 0) " ($it active)" else "" },
-            "Summarize this page (AI)",
-            "Translate this page",
-            "Share",
-            "Open in browser",
-            "Print / save as PDF",
-            "Block ads & trackers: " + (if (bstore.adblock) "on (" + blocked.get() + " blocked)" else "off"),
-            "Copy page link",
-            "Clear history, cookies & cache",
-            "About x-search",
-            "x-AI assistant",
-            "x-search settings",
-            "Scroll to top",
-            "Close all tabs",
-            "Go to copied link",
-            "Text size: " + web.settings.textZoom + "% (tap to change)",
-            if (web.settings.blockNetworkImage) "\u2713 Data saver on (images hidden)" else "Data saver (hide images)"
-        )
-        AlertDialog.Builder(this).setItems(items) { _, i ->
+        val act: (Int) -> Unit = { i ->
             when (i) {
                 0 -> addTab("$siteUrl/", true)
                 1 -> showFind()
@@ -477,7 +611,7 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
                 6 -> startActivity(Intent(this, DownloadsActivity::class.java))
                 7 -> if (isWeb) addTab("$siteUrl/?q=" + Uri.encode("summarize $url"), true)
                 8 -> if (isWeb) addTab("https://translate.google.com/translate?sl=auto&tl=en&u=" + Uri.encode(url), true)
-                9 -> if (isWeb) startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url), null))
+                9 -> if (isWeb) startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, cleanUrl(url)), null))
                 10 -> if (isWeb) openExternal(Uri.parse(url))
                 11 -> try {
                     val pm = getSystemService(Context.PRINT_SERVICE) as PrintManager
@@ -492,7 +626,7 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
                 }
                 13 -> if (isWeb) {
                     val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    cm.setPrimaryClip(ClipData.newPlainText("link", url))
+                    cm.setPrimaryClip(ClipData.newPlainText("link", cleanUrl(url)))
                     Toast.makeText(this, "Link copied", Toast.LENGTH_SHORT).show()
                 }
                 14 -> AlertDialog.Builder(this).setTitle("Clear browsing data?")
@@ -517,6 +651,7 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
                 }
                 21 -> {
                     val next = when (web.settings.textZoom) { 100 -> 115; 115 -> 130; 130 -> 85; else -> 100 }
+                    baseZoom = next
                     tabs.forEach { it.web.settings.textZoom = next }
                     Toast.makeText(this, "Text size $next%", Toast.LENGTH_SHORT).show()
                 }
@@ -525,6 +660,35 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
                     tabs.forEach { it.web.settings.blockNetworkImage = on }
                     Toast.makeText(this, if (on) "Data saver on: images hidden" else "Data saver off", Toast.LENGTH_SHORT).show()
                     web.reload()
+                }
+                23 -> web.evaluateJavascript("window.xsPrivate&&window.xsPrivate()", null)
+                24 -> web.evaluateJavascript("window.xsNight&&window.xsNight()", null)
+                25 -> finishAffinity()
+                34 -> showSiteSettings()
+                35 -> if (isWeb && !url.startsWith(siteUrl)) web.evaluateJavascript(READER_JS) { r ->
+                    if (r == null || r.contains("no")) Toast.makeText(this, "No article found on this page", Toast.LENGTH_SHORT).show()
+                } else Toast.makeText(this, "Open an article first", Toast.LENGTH_SHORT).show()
+                36 -> readAloud()
+                37 -> if (isWeb) addTab("$siteUrl/?q=" + Uri.encode("qr " + cleanUrl(url)), true)
+                38 -> toggleFocus()
+                27 -> savePageOffline()
+                28 -> showSaved()
+                29 -> { bstore.cleanLinks = !bstore.cleanLinks; Toast.makeText(this, if (bstore.cleanLinks) "Tracking parameters will be removed from links" else "Link cleaning off", Toast.LENGTH_SHORT).show() }
+                30 -> { bstore.cookieHide = !bstore.cookieHide; Toast.makeText(this, if (bstore.cookieHide) "Cookie banners hidden" else "Cookie banners shown", Toast.LENGTH_SHORT).show(); web.reload() }
+                31 -> { bstore.darkPages = !bstore.darkPages; applyPageTweaks(web, web.url); Toast.makeText(this, if (bstore.darkPages) "Dark pages on" else "Dark pages off", Toast.LENGTH_SHORT).show(); if (!bstore.darkPages) web.reload() }
+                32 -> AlertDialog.Builder(this).setTitle("Burn session?")
+                    .setMessage("Clears history, cookies, cache and form data, closes all other tabs and returns home. Your notes, bookmarks and saved pages stay.")
+                    .setPositiveButton("Burn") { _, _ -> burn() }.setNegativeButton("Cancel", null).show()
+                33 -> { bstore.autoBurn = !bstore.autoBurn; Toast.makeText(this, if (bstore.autoBurn) "Session will be burned when you exit" else "Burn on exit off", Toast.LENGTH_SHORT).show() }
+                26 -> try {
+                    val sc = androidx.core.content.pm.ShortcutInfoCompat.Builder(this, "page-" + url.hashCode())
+                        .setShortLabel((web.title ?: "x-search").take(24).ifBlank { "x-search" })
+                        .setIcon(androidx.core.graphics.drawable.IconCompat.createWithResource(this, R.mipmap.ic_launcher))
+                        .setIntent(Intent(this, MainActivity::class.java).setAction(Intent.ACTION_VIEW).setData(Uri.parse(if (isWeb) url else "$siteUrl/")))
+                        .build()
+                    androidx.core.content.pm.ShortcutManagerCompat.requestPinShortcut(this, sc, null)
+                } catch (e: Exception) {
+                    Toast.makeText(this, "Your launcher doesn't support this", Toast.LENGTH_SHORT).show()
                 }
                 16 -> openSiteAction("ai")
                 17 -> openSiteAction("settings")
@@ -537,7 +701,16 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
                     .setMessage("Developed by Whitekid Techzw x Sancho Tech\n\nSearch, AI Mode, tabs, a download manager with pause and install, and more in one app.")
                     .setPositiveButton("OK", null).show()
             }
-        }.show()
+        }
+        web.evaluateJavascript("(window.xsState?window.xsState():'{}')") { r ->
+            var p = false
+            var n = nightUi
+            try {
+                val str = org.json.JSONTokener(r ?: "null").nextValue() as? String
+                if (str != null) { val o = JSONObject(str); p = o.optBoolean("p", false); n = o.optBoolean("n", nightUi) }
+            } catch (e: Exception) { }
+            showPopupMenu(act, p, n)
+        }
     }
 
     // open x-AI / settings on the x-search site (loads the site first when you are on another page)
@@ -565,6 +738,214 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
                     }
                 }
             }.show()
+    }
+
+    // ---- focus mode: distracting sites are blocked until the timer ends ----
+    private val focusHosts = listOf("facebook.com", "instagram.com", "tiktok.com", "twitter.com", "x.com", "youtube.com", "reddit.com", "snapchat.com", "netflix.com", "twitch.tv")
+
+    private fun focusActive() = bstore.focusUntil > System.currentTimeMillis()
+
+    private fun isFocusBlocked(host: String?): Boolean {
+        if (!focusActive() || host == null) return false
+        val h = host.lowercase()
+        return focusHosts.any { h == it || h.endsWith(".$it") }
+    }
+
+    private fun toggleFocus() {
+        if (focusActive()) {
+            bstore.focusUntil = 0L
+            Toast.makeText(this, "Focus mode off", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val mins = intArrayOf(25, 60, 120, 240)
+        AlertDialog.Builder(this).setTitle("Focus mode")
+            .setMessage("Blocks " + focusHosts.take(6).joinToString(", ") + " and a few more until the timer ends. Turn it off from this menu if you must.")
+            .setItems(arrayOf("25 minutes", "1 hour", "2 hours", "4 hours")) { _, i ->
+                bstore.focusUntil = System.currentTimeMillis() + mins[i] * 60000L
+                Toast.makeText(this, "Focus mode on for " + mins[i] + " minutes", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Cancel", null).show()
+    }
+
+    private fun focusPage(view: WebView?, host: String) {
+        val until = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(bstore.focusUntil))
+        val bg = if (nightUi) "#202124" else "#ffffff"
+        val fg = if (nightUi) "#e8eaed" else "#202124"
+        val html = "<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'><body style='margin:0;display:grid;place-items:center;min-height:100vh;background:$bg;color:$fg;font-family:sans-serif;text-align:center;padding:24px'><div><h2>Focus mode is on</h2><p>$host is blocked until $until.</p><p style='opacity:.7'>Menu, then Focus mode, to turn it off.</p></div>"
+        view?.loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
+    }
+
+    // ---- per-site rules, reader view, read aloud ----
+    private var baseZoom = 100
+    private var reading = false
+
+    private fun setDesktop(tb: Tab, on: Boolean) {
+        tb.desktop = on
+        val st = tb.web.settings
+        if (on) { st.userAgentString = desktopUa; st.useWideViewPort = true; st.loadWithOverviewMode = true }
+        else { st.userAgentString = defaultUa; st.useWideViewPort = false; st.loadWithOverviewMode = false }
+    }
+
+    /** applies this site's saved rules before it loads; returns true when the user agent changed and the page must be loaded again */
+    private fun applyRule(tb: Tab, host: String): Boolean {
+        val st = tb.web.settings
+        val rule = bstore.siteRule(host)
+        st.javaScriptEnabled = host == siteHost || !rule.optBoolean("nojs", false)
+        st.textZoom = if (rule.has("zoom")) rule.optInt("zoom", baseZoom) else baseZoom
+        if (rule.has("desktop") && rule.optBoolean("desktop") != tb.desktop) { setDesktop(tb, rule.optBoolean("desktop")); return true }
+        return false
+    }
+
+    private fun showSiteSettings() {
+        val u = web.url ?: ""
+        val host = Uri.parse(u).host
+        if (host == null || host == siteHost || !(u.startsWith("http://") || u.startsWith("https://"))) {
+            Toast.makeText(this, "Open a website first", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val rule = bstore.siteRule(host)
+        val labels = arrayOf("Always desktop site", "Always dark page", "Block JavaScript")
+        val checked = booleanArrayOf(rule.optBoolean("desktop"), rule.optBoolean("dark"), rule.optBoolean("nojs"))
+        AlertDialog.Builder(this).setTitle(host.removePrefix("www."))
+            .setMultiChoiceItems(labels, checked) { _, i, on -> checked[i] = on }
+            .setPositiveButton("Save") { _, _ ->
+                val r = bstore.siteRule(host)
+                r.put("desktop", checked[0]); r.put("dark", checked[1]); r.put("nojs", checked[2])
+                bstore.setSiteRule(host, r)
+                applyRule(tabs[curIdx], host)
+                web.reload()
+            }
+            .setNeutralButton("Text size") { _, _ -> pickSiteZoom(host) }
+            .setNegativeButton("Cancel", null).show()
+    }
+
+    private fun pickSiteZoom(host: String) {
+        val opts = intArrayOf(0, 85, 100, 115, 130, 150)
+        AlertDialog.Builder(this).setTitle("Text size on " + host.removePrefix("www."))
+            .setItems(arrayOf("Default", "85%", "100%", "115%", "130%", "150%")) { _, i ->
+                val r = bstore.siteRule(host)
+                if (opts[i] == 0) r.remove("zoom") else r.put("zoom", opts[i])
+                bstore.setSiteRule(host, r)
+                applyRule(tabs[curIdx], host)
+            }.show()
+    }
+
+    private fun speakNative(text: String) {
+        val chunks = text.chunked(3500)
+        fun say() {
+            tts?.stop()
+            chunks.forEachIndexed { i, c -> tts?.speak(c, if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, "xsr$i") }
+        }
+        if (tts == null) {
+            tts = TextToSpeech(applicationContext) { st ->
+                ttsReady = st == TextToSpeech.SUCCESS
+                if (ttsReady) { tts?.language = Locale.getDefault(); say() }
+            }
+        } else if (ttsReady) say()
+    }
+
+    private fun readAloud() {
+        if (reading && tts?.isSpeaking == true) {
+            tts?.stop(); reading = false
+            Toast.makeText(this, "Stopped reading", Toast.LENGTH_SHORT).show()
+            return
+        }
+        web.evaluateJavascript(EXTRACT_JS) { r ->
+            val txt = try { org.json.JSONTokener(r ?: "null").nextValue() as? String } catch (e: Exception) { null }
+            if (txt.isNullOrBlank()) Toast.makeText(this, "Nothing to read here", Toast.LENGTH_SHORT).show()
+            else {
+                reading = true
+                speakNative(txt.take(30000))
+                Toast.makeText(this, "Reading aloud. Choose Read page aloud again to stop", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    // ---- privacy and power tools ----
+    private val trackParams = Regex("^(utm_.*|fbclid|gclid|dclid|msclkid|mc_eid|mc_cid|igshid|yclid|_hsenc|_hsmi|ref_src|ref_url|spm|vero_id)$", RegexOption.IGNORE_CASE)
+
+    /** removes tracking parameters and unwraps google.com/url?q=... redirects */
+    private fun cleanUrl(raw: String): String {
+        if (!bstore.cleanLinks) return raw
+        return try {
+            var u = Uri.parse(raw)
+            val h = (u.host ?: "").removePrefix("www.")
+            if (h.startsWith("google.") && u.path == "/url") {
+                val t = u.getQueryParameter("q") ?: u.getQueryParameter("url")
+                if (t != null && t.startsWith("http")) u = Uri.parse(t)
+            }
+            val names = u.queryParameterNames
+            if (names.none { trackParams.matches(it) }) return u.toString()
+            val b = u.buildUpon().clearQuery()
+            names.filter { !trackParams.matches(it) }.forEach { n -> u.getQueryParameters(n).forEach { v -> b.appendQueryParameter(n, v) } }
+            b.build().toString()
+        } catch (e: Exception) { raw }
+    }
+
+    /** hides cookie banners and applies dark pages on other websites (never on x-search itself) */
+    private fun applyPageTweaks(view: WebView?, url: String?) {
+        val v = view ?: return
+        val u = url ?: return
+        if (!(u.startsWith("http://") || u.startsWith("https://"))) return
+        if (Uri.parse(u).host == siteHost) return
+        if (bstore.cookieHide) v.evaluateJavascript(COOKIE_JS, null)
+        val dark = bstore.darkPages || bstore.siteRule(Uri.parse(u).host ?: "").optBoolean("dark", false)
+        v.evaluateJavascript(if (dark) DARK_ON_JS else DARK_OFF_JS, null)
+    }
+
+    private fun burn() {
+        bstore.clearHistory()
+        CookieManager.getInstance().removeAllCookies(null)
+        CookieManager.getInstance().flush()
+        tabs.forEach { it.web.clearCache(true); it.web.clearHistory(); it.web.clearFormData() }
+        while (tabs.size > 1) closeTab(tabs.size - 1)
+        web.loadUrl("$siteUrl/")
+        Toast.makeText(this, "Session burned", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun savePageOffline() {
+        val u = web.url ?: ""
+        if (!(u.startsWith("http://") || u.startsWith("https://"))) {
+            Toast.makeText(this, "Open a web page first", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val dir = File(filesDir, "saved")
+        dir.mkdirs()
+        val stamp = System.currentTimeMillis()
+        val f = File(dir, "$stamp.mht")
+        val title = web.title ?: u
+        web.saveWebArchive(f.absolutePath, false) { done ->
+            runOnUiThread {
+                if (done != null) {
+                    bstore.addSaved(title, u, stamp)
+                    Toast.makeText(this, "Saved for offline reading", Toast.LENGTH_SHORT).show()
+                } else Toast.makeText(this, "Couldn't save this page", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun showSaved() {
+        val list = bstore.saved()
+        if (list.isEmpty()) {
+            Toast.makeText(this, "No saved pages yet. Menu > Save page offline", Toast.LENGTH_LONG).show()
+            return
+        }
+        AlertDialog.Builder(this).setTitle("Saved pages")
+            .setItems(list.map { p -> p.title.ifBlank { p.url }.take(60) }.toTypedArray()) { _, i ->
+                val pg = list[i]
+                val f = File(File(filesDir, "saved"), "${pg.time}.mht")
+                AlertDialog.Builder(this).setTitle(pg.title.ifBlank { pg.url }.take(60))
+                    .setItems(arrayOf("Open", "Delete")) { _, w ->
+                        if (w == 0) {
+                            if (f.exists()) web.loadUrl("file://" + f.absolutePath)
+                            else Toast.makeText(this, "File is missing", Toast.LENGTH_SHORT).show()
+                        } else {
+                            f.delete(); bstore.removeSaved(pg.time)
+                            Toast.makeText(this, "Deleted", Toast.LENGTH_SHORT).show()
+                        }
+                    }.show()
+            }
+            .setNegativeButton("Close", null).show()
     }
 
     private fun showBookmarks() {
@@ -676,6 +1057,12 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
     }
 
     override fun onDestroy() {
+        if (bstore.autoBurn && isFinishing) {
+            bstore.clearHistory()
+            CookieManager.getInstance().removeAllCookies(null)
+            CookieManager.getInstance().flush()
+            tabs.forEach { it.web.clearCache(true) }
+        }
         tts?.stop()
         tts?.shutdown()
         tts = null
@@ -786,10 +1173,28 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
 
     // ---- in-app browsing bar ----
     private fun updateBar(url: String?) {
-        val h = Uri.parse(url ?: "").host
-        val external = url != null && (url.startsWith("http://") || url.startsWith("https://")) && h != null && h != siteHost
-        browserBar.visibility = if (external) View.VISIBLE else View.GONE
-        if (external) barHost.text = (if (url!!.startsWith("https://")) "\uD83D\uDD12 " else "\u26A0 ") + h!!.removePrefix("www.")
+        browserBar.visibility = View.GONE
+        if (!::navUrl.isInitialized) return
+        val u = url ?: ""
+        val h = Uri.parse(u).host
+        if (u.startsWith("file://") && !u.contains("android_asset")) {
+            navUrl.text = "Saved page (offline)"
+            lockView.setColorFilter(cMut())
+        } else if (h == null || h == siteHost) {
+            val q = Uri.parse(u).getQueryParameter("q")
+            navUrl.text = if (q.isNullOrBlank()) "Search or enter URL" else q
+            navUrl.setTextColor(cTx())
+            lockView.setColorFilter(cMut())
+        } else {
+            val host = h.removePrefix("www.")
+            var rest = u.substringAfter(h, "")
+            if (rest == "/") rest = ""
+            val sp = android.text.SpannableString(host + rest)
+            sp.setSpan(android.text.style.ForegroundColorSpan(cMut()), host.length, sp.length, 0)
+            navUrl.text = sp
+            navUrl.setTextColor(cTx())
+            lockView.setColorFilter(if (u.startsWith("http://")) Color.parseColor("#D93025") else cMut())
+        }
     }
 
     // ✕ on the bar: go back to the last x-search page in the history
@@ -1040,7 +1445,16 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
             val u = request?.url ?: return true
             if (u.scheme == "file") return false
             // every web link opens inside the app; only mail / phone / store links go to other apps
-            if (u.scheme == "https" || u.scheme == "http") return false
+            if (u.scheme == "https" || u.scheme == "http") {
+                if (request.isForMainFrame && isFocusBlocked(u.host)) { focusPage(view, u.host ?: ""); return true }
+                if (request.isForMainFrame && request.method == "GET" && u.host != siteHost) {
+                    val c = cleanUrl(u.toString())
+                    if (c != u.toString()) { view?.loadUrl(c); return true }
+                    val tb = tabOf(view)
+                    if (tb != null && applyRule(tb, u.host ?: "")) { view?.loadUrl(u.toString()); return true }
+                }
+                return false
+            }
             openExternal(u)
             return true
         }
@@ -1074,6 +1488,8 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
                 bstore.addHistory(view?.title ?: "", url)
             }
             if (view === web) { updateBar(url); updateNav() }
+            applyPageTweaks(view, url)
+            Handler(Looper.getMainLooper()).postDelayed({ applyPageTweaks(view, url) }, 1500)
             refresh.isRefreshing = false
             if (wantVoice && url != null && url.startsWith(siteUrl)) {
                 wantVoice = false
@@ -1190,3 +1606,10 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
         }
     }
 }
+
+private const val COOKIE_JS = "(function(){try{var sel='#onetrust-consent-sdk,#onetrust-banner-sdk,#CybotCookiebotDialog,#cookie-banner,#cookie-notice,#cookieNotice,.cookie-banner,.cookie-consent,.cookie-notice,.cc-window,.cc-banner,#gdpr-banner,.gdpr-banner,.truste_overlay,.truste_box_overlay,#qc-cmp2-container,.fc-consent-root,[id*=\\'cookie-banner\\'],[class*=\\'cookie-banner\\'],[id*=\\'CookieConsent\\'],[id^=\\'sp_message_container\\']';if(document.getElementById('xs-ck')||!document.querySelector(sel))return;var s=document.createElement('style');s.id='xs-ck';s.textContent=sel+'{display:none!important}html,body{overflow:auto!important;position:static!important}';document.head.appendChild(s)}catch(e){}})();"
+private const val DARK_ON_JS = "(function(){if(document.getElementById('xs-dk'))return;var s=document.createElement('style');s.id='xs-dk';s.textContent='html{filter:invert(1) hue-rotate(180deg)!important;background:#fff}img,video,picture,canvas,iframe{filter:invert(1) hue-rotate(180deg)!important}';document.head.appendChild(s)})();"
+private const val DARK_OFF_JS = "(function(){var s=document.getElementById('xs-dk');if(s)s.remove()})();"
+
+private const val EXTRACT_JS = """(function(){var r=document.querySelector('article')||document.querySelector('main')||document.body;var ps=[].slice.call(r.querySelectorAll('h1,h2,h3,p,li')).map(function(e){return (e.innerText||'').trim()}).filter(function(t){return t.length>25});var t=ps.join('\n\n');if(t.length<200)t=(r.innerText||'');return (document.title+'. \n\n'+t).slice(0,60000)})()"""
+private const val READER_JS = """(function(){var r=document.querySelector('article')||document.querySelector('main')||document.body;var h='';[].slice.call(r.querySelectorAll('h1,h2,h3,p,li,blockquote,img')).forEach(function(e){if(e.tagName==='IMG'){if(e.naturalWidth>300&&e.src.indexOf('http')===0)h+='<img src="'+e.src+'">';return}var t=(e.innerText||'').trim();if(!t||(e.tagName==='P'&&t.length<25))return;var g=e.tagName.toLowerCase();h+='<'+g+'>'+t.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</'+g+'>'});if(h.length<300)return 'no';var ti=document.title.replace(/&/g,'&amp;').replace(/</g,'&lt;');document.open();document.write('<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><title>'+ti+'</title><style>body{max-width:680px;margin:0 auto;padding:20px;font:19px/1.7 Georgia,serif;background:#fbf8f1;color:#222}img{max-width:100%;height:auto;border-radius:8px;margin:12px 0}h1,h2,h3{line-height:1.25}@media(prefers-color-scheme:dark){body{background:#202124;color:#e8eaed}}</style><body>'+h);document.close();return 'ok'})()"""

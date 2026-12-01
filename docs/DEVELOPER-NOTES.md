@@ -89,3 +89,26 @@ The app loads `https://x-search-lfjm.onrender.com`. To point it elsewhere, chang
 
 ## Keys (on Render)
 `GOOGLE_API_KEY` (+ optional `GOOGLE_CX`) or `BRAVE_API_KEY` turn on live results, videos, images and news.
+
+## New in v23 (app 2.1): Huawei-style bar, Google theme
+- **Top bar** now matches the Huawei browser: home, address pill (lock + address, tap to type a URL or search), tab counter box, menu button. Back/forward/refresh/page info are in the menu's top row.
+- **Menu** is a rounded popup with outline icons and switches (Private mode, Night mode, Desktop site, Block ads, Data saver). No emoji.
+- The emoji row on the web page is gone (a single menu button remains on the website only). Theme uses Google colours (light and dark) and the phone's system font.
+- New answer cards: `qr <text>`, `json {...}`, `sha256 <text>`, `uuid`, `epoch`, `url encode ...`, `base64 decode ...`, `days until 25 december`.
+- **Tools hub** (search `tools`) and more cards: `bmi 70kg 175cm`, `tip 45 15% split 3`, `loan 5000 at 12% for 12 months`, `age 2000-05-14`, `15% of 240`, `roman 2026`, `bin 42`, `0xff`, `lorem 2`, `camel hello world` (upper, lower, title, snake, kebab, slug, reverse).
+
+## Privacy and power tools (app 2.1, menu)
+Features a browser tied to an ad business is unlikely to ship:
+- **Clean tracking links**: strips utm_*, fbclid, gclid, msclkid, igshid and similar, and unwraps google.com/url redirects, when you open, copy or share a link.
+- **Hide cookie banners** on other sites (common consent pop-ups), **Dark pages** (inverts any website, images kept normal).
+- **Save page offline** / **Saved pages**: whole page kept on the phone as .mht, opens with no internet.
+- **Burn session now** and **Burn on exit**: wipes history, cookies, cache and form data and closes other tabs. Notes, bookmarks and saved pages stay.
+- **Search everywhere** card: `engines <query>` opens the same search on Google, Bing, DuckDuckGo, Brave, Startpage, Yandex, Ecosia, Yahoo.
+- **Site settings** (menu): per website, always desktop, always dark, block JavaScript, own text size. Applied before the site loads.
+- **Reader view**: strips a page to its article (large type, light and dark). Reload to leave it.
+- **Read page aloud**: the phone's voice reads the article; choose it again to stop.
+- **QR code for this page**: opens a QR of the cleaned link, ready to scan from another phone.
+
+## Tools round 3 (web cards, type in the search box)
+`calendar` / `calendar march 2027`, `world clock`, `time in tokyo`, `pomodoro`, `breathing`, `typing test`, `my device`, `wc <text>`, `morse sos`, `rot13 <text>`, `caesar 3 <text>`, `days between 2026-01-01 and 2026-12-25`, `weekday 2026-12-25`, `factor 360`, `prime 97`, `gcd 12 18`, `lcm 4 6`, `factorial 10`, `fib 50`, `invest 1000 at 8% for 10 years add 50`, `regex /\d+/ in room 42`. All are in the `tools` hub.
+App menu: **Focus mode** blocks distracting sites (social, video) for 25 min to 4 hours.

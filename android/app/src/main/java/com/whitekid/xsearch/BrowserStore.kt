@@ -57,6 +57,30 @@ class BrowserStore(ctx: Context) {
 
     fun clearHistory() = sp.edit().remove("hist").apply()
 
+    fun saved(): List<Item> = load("saved")
+    fun addSaved(title: String, url: String, time: Long) { val l = load("saved"); l.add(0, Item(title, url, time)); save("saved", l.take(200)) }
+    fun removeSaved(time: Long) { val l = load("saved"); l.removeAll { it.time == time }; save("saved", l) }
+
+    fun siteRule(host: String): JSONObject = try { JSONObject(sp.getString("site_$host", "{}")) } catch (_: Exception) { JSONObject() }
+    fun setSiteRule(host: String, o: JSONObject) { sp.edit().putString("site_$host", o.toString()).apply() }
+
+    var focusUntil: Long
+        get() = sp.getLong("focus_until", 0L)
+        set(v) { sp.edit().putLong("focus_until", v).apply() }
+
+    var cleanLinks: Boolean
+        get() = sp.getBoolean("cleanlinks", true)
+        set(v) { sp.edit().putBoolean("cleanlinks", v).apply() }
+    var cookieHide: Boolean
+        get() = sp.getBoolean("cookiehide", true)
+        set(v) { sp.edit().putBoolean("cookiehide", v).apply() }
+    var darkPages: Boolean
+        get() = sp.getBoolean("darkpages", false)
+        set(v) { sp.edit().putBoolean("darkpages", v).apply() }
+    var autoBurn: Boolean
+        get() = sp.getBoolean("autoburn", false)
+        set(v) { sp.edit().putBoolean("autoburn", v).apply() }
+
     var adblock: Boolean
         get() = sp.getBoolean("adblock", true)
         set(v) { sp.edit().putBoolean("adblock", v).apply() }
