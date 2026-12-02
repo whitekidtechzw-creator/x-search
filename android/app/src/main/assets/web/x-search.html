@@ -57,8 +57,11 @@ body.r #top{position:sticky;top:0;z-index:30;background:var(--glass);backdrop-fi
 .try{margin:0 0 26px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .try a{cursor:pointer;border-radius:20px;padding:6px 14px;background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 16%,transparent),color-mix(in srgb,var(--ac2) 16%,transparent));color:var(--tx);font-size:13.5px;border:1px solid var(--bd)}
 .try a:hover{text-decoration:none;border-color:var(--ac)}
-.rec{margin-top:16px;color:var(--mut);font-size:13px}
-.rec a{margin:0 8px;color:var(--mut);cursor:pointer}
+.rec{margin:16px auto 0;max-width:640px;width:100%;background:var(--cd);border-radius:16px;padding:2px 16px;color:var(--tx);font-size:16px;text-align:left}
+.rec .sgh{padding:12px 0 6px}.rec .sgh a{font-size:12px}
+.rec .opt{display:flex;gap:18px;align-items:center;padding:15px 0;border-top:1px solid var(--bd);cursor:pointer}
+.rec .opt svg{flex:none;width:22px;height:22px;color:var(--mut)}
+.rec .opt span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #tabs,#out{display:none}
 body.r .hd{flex-direction:row;align-items:center;gap:26px;padding:14px 16px 0}
 body.r .brand{font-size:28px;letter-spacing:-1px}
@@ -432,6 +435,12 @@ dialog#vp::backdrop{background:rgba(0,0,0,.75)}
 .tvt{display:flex;gap:14px;padding:14px 18px 8px}.tvp{width:96px;height:auto;border-radius:10px;flex:none;align-self:flex-start}.tvm{min-width:0;flex:1}.tvm h2{margin:0 0 4px;padding:0}
 .tvs{margin:0;padding:0 18px 10px;font-size:14px;line-height:1.5;color:var(--tx)}
 html.saver .res img.th,html.saver .vwrap img,html.saver .vc img,html.saver .tvp{display:none}
+
+/* v28: inside the app the phone's address bar is the one search bar, like Chrome */
+html.app #hmb,html.app #top .hd,html.app #top .util{display:none!important}
+html.app body:not(.r) #top{display:none!important}
+html.app body.r #top{padding-top:0!important}
+html.app .home-x{padding-top:10px}
 </style>
 </head>
 <body>
@@ -560,7 +569,7 @@ let priv=false;
 const eng=()=>store.get('eng','ddg');
 function url(cat,e,t){const E=ENG[e]||ENG.ddg;t=encodeURIComponent(t);const u=FIX[cat]||E[cat==='all'?'web':cat]||ENG.ddg[cat==='all'?'web':cat];return u.replace('%s',t)}
 function addHist(t){if(priv)return;const a=store.get('hist',[]).filter(x=>x!==t);a.unshift(t);store.set('hist',a.slice(0,50));rec()}
-function rec(){const r=$('rec');r.innerHTML='';const a=priv?[]:store.get('hist',[]);if(!a.length)return;r.appendChild(document.createTextNode('Recent'));a.slice(0,5).forEach(s=>{const l=h('a',null,s);l.onclick=()=>{q.value=s;go(s)};r.appendChild(l)})}
+function rec(){const r=$('rec');r.innerHTML='';const a=priv?[]:store.get('hist',[]);if(!a.length)return;const hd=h('div','sgh');hd.appendChild(h('span',null,'SEARCH HISTORY'));const c=h('a',null,'CLEAR');c.onclick=()=>{store.set('hist',[]);rec()};hd.appendChild(c);r.appendChild(hd);a.slice(0,5).forEach(s=>{const d=h('div','opt');d.innerHTML=isUrl(s)?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>';d.appendChild(h('span',null,s));d.onclick=()=>{q.value=s;go(s)};r.appendChild(d)})}
 let tT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2200)}
 
 /* bookmarks */
@@ -1849,6 +1858,7 @@ if(!IS_APP&&!store.get('permAsked',false))setTimeout(()=>{if(!document.querySele
 const mqS=matchMedia('(max-width:760px)');
 const _hideSg=hideSg;hideSg=function(){if(!document.body.classList.contains('sp'))_hideSg()};
 function spOpen(){
+ if(IS_APP&&window.XSApp&&typeof XSApp.openSearch==='function'){const n=Date.now();if(n-(spOpen.t||0)<600)return;spOpen.t=n;q.blur();try{XSApp.openSearch(q.value)}catch(e){}return}
  if(!mqS.matches||document.body.classList.contains('sp'))return;
  document.body.classList.add('sp');
  try{history.pushState({sp:1},'',location.href);st.spE=true}catch(e){}

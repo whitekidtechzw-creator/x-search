@@ -141,3 +141,28 @@ Features a browser tied to an ad business is unlikely to ship:
 ## Tools round 3 (web cards, type in the search box)
 `calendar` / `calendar march 2027`, `world clock`, `time in tokyo`, `pomodoro`, `breathing`, `typing test`, `my device`, `wc <text>`, `morse sos`, `rot13 <text>`, `caesar 3 <text>`, `days between 2026-01-01 and 2026-12-25`, `weekday 2026-12-25`, `factor 360`, `prime 97`, `gcd 12 18`, `lcm 4 6`, `factorial 10`, `fib 50`, `invest 1000 at 8% for 10 years add 50`, `regex /\d+/ in room 42`. All are in the `tools` hub.
 App menu: **Focus mode** blocks distracting sites (social, video) for 25 min to 4 hours.
+
+## New in v28: Huawei-style search page + dark mode
+- Tapping the address pill (or the site's search bar inside the app) opens a native full-screen search page: back arrow, outlined search bar with a search button, a "Search <text>" card (also offers what is on your clipboard), and a SEARCH HISTORY card with CLEAR. Magnifier icon for searches, globe for web addresses; tap to search, long-press to remove, ↖ fills the box.
+- History is shared with the website's own list. The home page "Recent" now uses the same card style.
+- Dark mode: the search page follows Light/Dark/Auto, the app repaints when the phone switches theme while open, and the saved theme is pushed into the site on every load.
+
+## New in v29: one search bar, Chrome style
+- In the app there is now only one search bar: the address bar at the top. The website's own bar and home button are hidden inside the app (the website in a normal browser is unchanged).
+- Tapping the bar shows the current page's query or address, selected, so you can edit or replace it. On a normal web page you get **Copy link** and **Share** buttons.
+- Voice search (mic) sits in the bar. While typing you also see matching bookmarks (star) and visited pages (globe) before your history and suggestions.
+
+## New in v30: more from the search bar
+- **Quick actions** under the empty search bar: New tab, Bookmarks, History, Downloads, Tabs.
+- **Switch to tab**: type part of an open tab's title or address and tap to jump to it.
+- **Calculator**: type `12*3`, `(5+2)^2`, `100/8` and the answer appears; tap to copy it.
+
+## New in V2.30: launch polish
+- **Clear (✕)** button in the search bar, like Chrome.
+- **Ask x-AI**: for question-style text the first card also offers "Ask x-AI: ..." (sends it as `@ai ...`).
+
+## Launch checklist
+1. Run **Build Android app** on GitHub Actions and make sure it is green; install the APK on a real phone.
+2. Test: open the bar, type, tap a suggestion, tap history, CLEAR, mic, back arrow, Light / Dark / Auto in Settings.
+3. Redeploy `server.js` and `freesearch.js` on Render and open the site once so the server is awake.
+4. Keep `xsearch-release.jks` private. If your GitHub repo is public, move the keystore and its passwords into GitHub Secrets, because anyone with the key can sign apps as you.

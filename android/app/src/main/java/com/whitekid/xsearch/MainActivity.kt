@@ -116,6 +116,7 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
     private lateinit var stripBtn: TextView
     private lateinit var stripBar: ProgressBar
     private lateinit var navRow: LinearLayout
+    private lateinit var rootFrame: FrameLayout
     private lateinit var navPill: LinearLayout
     private lateinit var homeIcon: ImageView
     private lateinit var closeX: TextView
@@ -309,6 +310,7 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
         col.addView(findBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)))
         fullHolder = FrameLayout(this).apply { setBackgroundColor(Color.BLACK); visibility = View.GONE }
         val frame = FrameLayout(this)
+        rootFrame = frame
         frame.addView(col, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         frame.addView(fullHolder, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         setContentView(frame)
@@ -320,7 +322,9 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (customView != null) {
+                if (searchPage != null) {
+                    closeSearchPage()
+                } else if (customView != null) {
                     exitFullscreen()
                 } else if (findBar.visibility == View.VISIBLE) {
                     hideFind()
@@ -495,6 +499,12 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
         window.navigationBarColor = bg
         WindowInsetsControllerCompat(window, window.decorView).apply { isAppearanceLightStatusBars = !p.dark; isAppearanceLightNavigationBars = !p.dark }
     }
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // phone switched light/dark while the app is open (uiMode is handled here, not by recreating)
+        repaintChrome(); updateStrip()
+        if (searchPage != null) { val t = spInput?.text?.toString() ?: ""; closeSearchPage(); showSearchPage(t) }
+    }
     private fun cBg() = Color.parseColor(if (nightUi) "#202124" else "#FFFFFF")
     private fun cTx() = Color.parseColor(if (nightUi) "#E8EAED" else "#202124")
     private fun cMut() = Color.parseColor(if (nightUi) "#9AA0A6" else "#5F6368")
@@ -504,21 +514,367 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
         return ImageView(this).apply { setImageResource(id); setColorFilter(color); scaleType = ImageView.ScaleType.FIT_CENTER }
     }
 
-    // ---- address pill: tap to type a web address or a search ----
-    private fun editAddress() {
+    // ---- address pill: tap to open the full-screen search page (Huawei browser style) ----
+    private var searchPage: View? = null
+    private var spInput: EditText? = null
+    private var spContent: LinearLayout? = null
+    private var spSugg: List<String> = emptyList()
+    private var spReq = 0
+    private var spFetchJob: Runnable? = null
+    private var spClipUsed = ""
+
+    private fun editAddress(prefill: String? = null) {
+        if (searchPage != null) return
         val cur = web.url ?: ""
-        val input = EditText(this).apply {
-            setSingleLine(); setText(if (cur.startsWith(siteUrl)) "" else cur); hint = "Search or enter URL"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-            imeOptions = EditorInfo.IME_ACTION_GO; setPadding(dp(20), dp(14), dp(20), dp(14)); selectAll()
+        val onQ = try { Uri.parse(cur).getQueryParameter("q") } catch (_: Exception) { null }
+        val start = prefill ?: if (cur.isBlank() || cur.trimEnd('/') == siteUrl) "" else if (cur.startsWith(siteUrl)) (onQ ?: "") else cur
+        showSearchPage(start)
+    }
+
+    private fun looksLikeUrl(t: String): Boolean =
+        Regex("^[A-Za-z][A-Za-z0-9+.-]*://.+").matches(t) || (!t.contains(' ') && t.contains('.') && !t.endsWith("."))
+
+    private fun clipboardText(): String? = try {
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val t = cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString()?.trim()
+        if (t.isNullOrEmpty() || t.length > 200 || t.contains('\n') || t == spClipUsed) null else t
+    } catch (_: Exception) { null }
+
+    private fun showSearchPage(start: String) {
+        val p = Pal(this)
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setBackgroundColor(p.page); isClickable = true
         }
-        val dlg = AlertDialog.Builder(this).setView(input)
-            .setPositiveButton("Go") { _, _ -> goTo(input.text.toString()) }
-            .setNegativeButton("Cancel", null).create()
-        input.setOnEditorActionListener { _, _, _ -> goTo(input.text.toString()); dlg.dismiss(); true }
-        dlg.show()
+        val input = EditText(this).apply {
+            background = null; setSingleLine(); hint = "Search or enter URL"
+            setHintTextColor(p.sub); setTextColor(p.tx); textSize = 16f
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            imeOptions = EditorInfo.IME_ACTION_GO; setPadding(0, 0, dp(8), 0)
+            setText(start)
+        }
+        val clr = icon("clear", p.sub).apply {
+            setPadding(dp(11), dp(11), dp(11), dp(11)); contentDescription = "Clear"
+            visibility = if (start.isEmpty()) View.GONE else View.VISIBLE
+            setOnClickListener { input.setText("") }
+        }
+        val goBtn = icon("search", p.accTx).apply {
+            alpha = 0.8f; setPadding(dp(11), dp(11), dp(11), dp(11))
+            setOnClickListener { submitSearch(input.text.toString()) }
+        }
+        val pill = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = GradientDrawable().apply { setColor(p.page); setStroke(dp(2), p.tx); cornerRadius = dp(24).toFloat() }
+            setPadding(dp(16), 0, dp(6), 0)
+            addView(input, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+            addView(clr, LinearLayout.LayoutParams(dp(40), dp(44)))
+            addView(icon("mic", p.sub).apply {
+                setPadding(dp(10), dp(10), dp(10), dp(10)); contentDescription = "Voice search"
+                setOnClickListener { closeSearchPage(); startVoice() }
+            }, LinearLayout.LayoutParams(dp(40), dp(44)))
+            addView(View(this@MainActivity).apply { setBackgroundColor(p.div) }, LinearLayout.LayoutParams(dp(1), dp(24)).apply { rightMargin = dp(4) })
+            addView(goBtn, LinearLayout.LayoutParams(dp(44), dp(44)))
+        }
+        val back = icon("back", p.tx).apply {
+            setPadding(dp(12), dp(12), dp(12), dp(12)); setOnClickListener { closeSearchPage() }
+        }
+        val topRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4), dp(4), dp(10), dp(4))
+            addView(back, LinearLayout.LayoutParams(dp(48), dp(48)))
+            addView(pill, LinearLayout.LayoutParams(0, dp(46), 1f).apply { leftMargin = dp(4) })
+        }
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, dp(24)) }
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true; overScrollMode = View.OVER_SCROLL_NEVER
+            addView(content, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            setOnTouchListener { v, _ -> imm.hideSoftInputFromWindow(v.windowToken, 0); false }
+        }
+        page.addView(topRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(60)))
+        page.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+
+        spInput = input; spContent = content; spSugg = emptyList(); searchPage = page
+        window.statusBarColor = p.page; window.navigationBarColor = p.page
+        rootFrame.addView(page, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+
+        input.doAfterTextChanged { e ->
+            val t = e?.toString()?.trim() ?: ""
+            clr.visibility = if (t.isEmpty()) View.GONE else View.VISIBLE
+            spSugg = emptyList(); spReq++
+            spFetchJob?.let { ui.removeCallbacks(it) }
+            spDraw()
+            if (t.isNotEmpty()) {
+                val job = Runnable { spFetch(t) }
+                spFetchJob = job; ui.postDelayed(job, 150)
+            }
+        }
+        input.setOnEditorActionListener { _, _, _ -> submitSearch(input.text.toString()); true }
+        spDraw()
         input.requestFocus()
-        dlg.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+        if (start.isNotEmpty()) input.selectAll()
+        input.post { imm.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT) }
+        if (start.isNotEmpty()) spFetch(start.trim())
+
+        // pull in searches typed on the website, so both lists are the same
+        if (onSite()) web.evaluateJavascript("localStorage.getItem('hist')") { r ->
+            try {
+                val inner = org.json.JSONTokener(r ?: "null").nextValue()
+                if (inner is String) {
+                    val a = org.json.JSONArray(inner)
+                    for (i in a.length() - 1 downTo 0) bstore.addSearch(a.getString(i))
+                    if (searchPage != null) spDraw()
+                }
+            } catch (_: Exception) { /* keep the phone's own list */ }
+        }
+    }
+
+    private fun closeSearchPage() {
+        val v = searchPage ?: return
+        spReq++
+        spFetchJob?.let { ui.removeCallbacks(it) }
+        (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(v.windowToken, 0)
+        rootFrame.removeView(v)
+        searchPage = null; spInput = null; spContent = null
+        window.statusBarColor = cBg(); window.navigationBarColor = cBg()
+    }
+
+    private fun submitSearch(raw: String) {
+        val t = raw.trim()
+        if (t.isEmpty()) return
+        if (t == clipboardTextRaw()) spClipUsed = t
+        bstore.addSearch(t)
+        closeSearchPage()
+        goTo(t)
+    }
+
+    private fun clipboardTextRaw(): String? = try {
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString()?.trim()
+    } catch (_: Exception) { null }
+
+    private fun spFetch(t: String) {
+        val id = ++spReq
+        Thread {
+            val out = ArrayList<String>()
+            try {
+                val c = java.net.URL("$siteUrl/api/suggest?q=" + Uri.encode(t)).openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 4000; c.readTimeout = 4000
+                val arr = JSONObject(c.inputStream.bufferedReader().readText()).optJSONArray("s")
+                if (arr != null) for (i in 0 until arr.length()) out.add(arr.getString(i))
+            } catch (_: Exception) { /* offline: history still works */ }
+            runOnUiThread { if (id == spReq && searchPage != null) { spSugg = out; spDraw() } }
+        }.start()
+    }
+
+    private fun forgetSearch(h: String) {
+        bstore.removeSearch(h)
+        if (onSite()) web.evaluateJavascript(
+            "try{var a=JSON.parse(localStorage.getItem('hist')||'[]').filter(function(x){return x.toLowerCase()!==" +
+                JSONObject.quote(h.lowercase()) + "});localStorage.setItem('hist',JSON.stringify(a))}catch(e){}", null)
+        spDraw()
+    }
+
+    private fun forgetAllSearches() {
+        bstore.clearSearches()
+        if (onSite()) web.evaluateJavascript("try{localStorage.removeItem('hist')}catch(e){}", null)
+        spDraw()
+    }
+
+    private fun spDraw() {
+        val content = spContent ?: return
+        val typed = (spInput?.text?.toString() ?: "").trim()
+        val p = Pal(this)
+        content.removeAllViews()
+        val hist = bstore.searches()
+
+        fun lead(verb: String, txt: String): CharSequence {
+            val sp = android.text.SpannableString("$verb $txt")
+            sp.setSpan(android.text.style.ForegroundColorSpan(p.accTx), verb.length + 1, sp.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            return sp
+        }
+        val cur = web.url ?: ""
+        if (typed.isEmpty() && (cur.startsWith("http://") || cur.startsWith("https://")) && !cur.startsWith(siteUrl)) {
+            val chips = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            fun chip(txt: String, f: () -> Unit) = TextView(this).apply {
+                text = txt; setTextColor(p.tx); textSize = 14f; gravity = Gravity.CENTER
+                background = GradientDrawable().apply { setColor(p.card); cornerRadius = dp(20).toFloat() }
+                setPadding(dp(18), 0, dp(18), 0); setOnClickListener { f() }
+            }
+            chips.addView(chip("Copy link") {
+                (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("link", cur))
+                spClipUsed = cur; Toast.makeText(this, "Link copied", Toast.LENGTH_SHORT).show(); closeSearchPage()
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)).apply { rightMargin = dp(8) })
+            chips.addView(chip("Share") {
+                closeSearchPage()
+                startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, cur), null))
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)))
+            content.addView(chips, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(dp(12), dp(10), dp(12), 0) })
+        }
+        if (typed.isEmpty()) {
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            val acts = listOf<Pair<String, () -> Unit>>(
+                "New tab" to { closeSearchPage(); addTab("$siteUrl/", true); Unit },
+                "Bookmarks" to { closeSearchPage(); showBookmarks() },
+                "History" to { closeSearchPage(); showHistory() },
+                "Downloads" to { closeSearchPage(); startActivity(Intent(this, DownloadsActivity::class.java)) },
+                "Tabs" to { closeSearchPage(); showTabs() }
+            )
+            acts.forEach { (txt, f) ->
+                row.addView(spChip(p, txt, f), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)).apply { rightMargin = dp(8) })
+            }
+            val hs = android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(row) }
+            content.addView(hs, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(dp(12), dp(10), dp(12), 0) })
+        }
+        val first = if (typed.isNotEmpty()) typed else clipboardText()
+        if (first != null) {
+            val u = looksLikeUrl(first)
+            val rows0 = ArrayList<View>()
+            rows0.add(spRow(p, null, lead(if (u) "Open" else "Search", first), { submitSearch(first) }))
+            if (typed.length >= 4 && !u && !typed.startsWith("@ai", true) && (typed.contains(' ') || typed.endsWith("?"))) {
+                rows0.add(spRow(p, "ai", lead("Ask x-AI:", typed), { submitSearch("@ai $typed") }))
+            }
+            content.addView(spCard(p, null, rows0))
+        }
+        if (typed.isNotEmpty()) calcResult(typed)?.let { r ->
+            content.addView(spCard(p, null, listOf(spRow(p, null, lead("$typed =", r), {
+                (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("result", r))
+                spClipUsed = r; Toast.makeText(this, "Copied $r", Toast.LENGTH_SHORT).show()
+            }))))
+        }
+        fun histRow(h: String) = spRow(p, if (looksLikeUrl(h)) "globe" else "search", h, { submitSearch(h) }, {
+            Toast.makeText(this, "Removed from history", Toast.LENGTH_SHORT).show(); forgetSearch(h)
+        })
+        if (typed.isEmpty()) {
+            if (hist.isNotEmpty()) content.addView(spCard(p, { forgetAllSearches() }, hist.take(12).map { histRow(it) }))
+        } else {
+            val m = hist.filter { it.contains(typed, true) && !it.equals(typed, true) }.take(4)
+            val ms = spSugg.filter { s -> !s.equals(typed, true) && m.none { it.equals(s, true) } }.take(6)
+            val rows = ArrayList<View>()
+            var tabHits = 0
+            tabs.forEachIndexed { idx, t ->
+                if (tabHits < 2 && idx != curIdx && t.url.isNotBlank() &&
+                    (t.title.contains(typed, true) || t.url.contains(typed, true))) {
+                    tabHits++
+                    rows.add(spRow(p, "link", "Switch to tab: " + t.title.ifBlank { t.url }, { closeSearchPage(); selectTab(idx) }))
+                }
+            }
+            if (typed.length >= 2) {
+                val marks = bstore.bookmarks().map { it to true } + bstore.history().map { it to false }
+                marks.filter { (i, _) -> i.title.contains(typed, true) || i.url.contains(typed, true) }
+                    .distinctBy { it.first.url }.take(3).forEach { (i, star) ->
+                        rows.add(spRow(p, if (star) "star" else "globe", i.title.ifBlank { i.url }, {
+                            closeSearchPage(); web.loadUrl(i.url)
+                        }))
+                    }
+            }
+            m.forEach { rows.add(histRow(it)) }
+            ms.forEach { sg ->
+                rows.add(spRow(p, "search", sg, { submitSearch(sg) }, null, {
+                    spInput?.let { it.setText(sg + " "); it.setSelection(it.text.length) }
+                }))
+            }
+            if (rows.isNotEmpty()) content.addView(spCard(p, null, rows))
+        }
+    }
+
+    private fun spChip(p: Pal, txt: String, f: () -> Unit) = TextView(this).apply {
+        text = txt; setTextColor(p.tx); textSize = 14f; gravity = Gravity.CENTER
+        background = GradientDrawable().apply { setColor(p.card); cornerRadius = dp(20).toFloat() }
+        setPadding(dp(18), 0, dp(18), 0); setOnClickListener { f() }
+    }
+
+    /** a small calculator for the search bar: 12*3, (5+2)^2, 100/8 ... */
+    private class Calc(val s: String) {
+        var i = 0
+        fun parse(): Double { val v = expr(); if (i != s.length) throw IllegalArgumentException(); return v }
+        fun expr(): Double {
+            var v = term()
+            while (i < s.length && (s[i] == '+' || s[i] == '-')) { val o = s[i++]; val r = term(); v = if (o == '+') v + r else v - r }
+            return v
+        }
+        fun term(): Double {
+            var v = pow()
+            while (i < s.length && (s[i] == '*' || s[i] == '/' || s[i] == '%')) {
+                val o = s[i++]; val r = pow()
+                v = when (o) { '*' -> v * r; '/' -> v / r; else -> v % r }
+            }
+            return v
+        }
+        fun pow(): Double { val b = unary(); return if (i < s.length && s[i] == '^') { i++; Math.pow(b, pow()) } else b }
+        fun unary(): Double {
+            if (i < s.length && s[i] == '-') { i++; return -unary() }
+            if (i < s.length && s[i] == '+') { i++; return unary() }
+            return atom()
+        }
+        fun atom(): Double {
+            if (i < s.length && s[i] == '(') {
+                i++; val v = expr()
+                if (i >= s.length || s[i] != ')') throw IllegalArgumentException()
+                i++; return v
+            }
+            val st = i
+            while (i < s.length && (s[i].isDigit() || s[i] == '.')) i++
+            if (st == i) throw IllegalArgumentException()
+            return s.substring(st, i).toDouble()
+        }
+    }
+
+    private fun calcResult(raw: String): String? {
+        val s = raw.replace(" ", "").replace("\u00D7", "*").replace("\u00F7", "/")
+        if (!Regex("^[0-9+\\-*/().%^]+$").matches(s) || s.none { it in "+-*/%^" } || s.none { it.isDigit() }) return null
+        if (Regex("^\\d{1,4}-\\d{1,2}-\\d{1,2}$").matches(s)) return null
+        return try {
+            val v = Calc(s).parse()
+            if (v.isNaN() || v.isInfinite()) null
+            else java.math.BigDecimal(v).round(java.math.MathContext(12)).stripTrailingZeros().toPlainString()
+        } catch (_: Exception) { null }
+    }
+
+    private fun spCard(p: Pal, onClear: (() -> Unit)?, rows: List<View>): LinearLayout {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply { setColor(p.card); cornerRadius = dp(16).toFloat() }
+            setPadding(dp(16), dp(2), dp(16), dp(2))
+        }
+        if (onClear != null) {
+            val hd = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            hd.addView(TextView(this).apply {
+                text = "SEARCH HISTORY"; setTextColor(p.sub); textSize = 12f; letterSpacing = 0.05f
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            hd.addView(TextView(this).apply {
+                text = "CLEAR"; setTextColor(p.accTx); textSize = 12f; letterSpacing = 0.05f
+                setPadding(dp(12), dp(12), 0, dp(12)); setOnClickListener { onClear() }
+            })
+            card.addView(hd, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)))
+        }
+        rows.forEachIndexed { i, r ->
+            if (i > 0 || onClear != null) card.addView(View(this).apply { setBackgroundColor(p.div) },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1).apply { leftMargin = dp(40) })
+            card.addView(r, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        lp.setMargins(dp(12), dp(10), dp(12), 0)
+        card.layoutParams = lp
+        return card
+    }
+
+    private fun spRow(p: Pal, ic: String?, label: CharSequence, onClick: () -> Unit, onLong: (() -> Unit)? = null, onFill: (() -> Unit)? = null): LinearLayout {
+        val r = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(56)
+            val tv = android.util.TypedValue()
+            if (theme.resolveAttribute(android.R.attr.selectableItemBackground, tv, true)) setBackgroundResource(tv.resourceId)
+            if (ic != null) addView(icon(ic, p.sub), LinearLayout.LayoutParams(dp(22), dp(22)))
+            addView(TextView(this@MainActivity).apply {
+                text = label; setTextColor(p.tx); textSize = 16f; maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = if (ic != null) dp(18) else 0; rightMargin = dp(8) })
+            if (onFill != null) addView(icon("up", p.sub).apply {
+                rotation = -45f; setPadding(dp(10), dp(10), dp(10), dp(10)); setOnClickListener { onFill() }
+            }, LinearLayout.LayoutParams(dp(40), dp(40)))
+            setOnClickListener { onClick() }
+            if (onLong != null) setOnLongClickListener { onLong(); true }
+        }
+        return r
     }
 
     private fun goTo(raw: String) {
@@ -1445,6 +1801,12 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
             }
         }
 
+        /** the website's search bar was tapped: open the full-screen search page */
+        @JavascriptInterface
+        fun openSearch(text: String?) {
+            runOnUiThread { if (onSite()) editAddress(text ?: "") }
+        }
+
         /** open the Downloads screen */
         @JavascriptInterface
         fun setTheme(mode: String?) {
@@ -1545,6 +1907,10 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
             }
             if (view === web) { updateBar(url); updateNav() }
             applyPageTweaks(view, url)
+            if (url != null && Uri.parse(url).host == siteHost) {
+                val m = AppTheme.get(this@MainActivity)
+                if (m == "light" || m == "dark") view?.evaluateJavascript("try{document.documentElement.setAttribute('data-theme','$m')}catch(e){}", null)
+            }
             Handler(Looper.getMainLooper()).postDelayed({ applyPageTweaks(view, url) }, 1500)
             refresh.isRefreshing = false
             if (wantVoice && url != null && url.startsWith(siteUrl)) {

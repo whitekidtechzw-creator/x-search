@@ -57,6 +57,29 @@ class BrowserStore(ctx: Context) {
 
     fun clearHistory() = sp.edit().remove("hist").apply()
 
+    // ---- typed searches (the list on the full-screen search page) ----
+    fun searches(): List<String> = try {
+        val a = JSONArray(sp.getString("sh", "[]"))
+        (0 until a.length()).map { a.getString(it) }
+    } catch (_: Exception) { emptyList() }
+
+    private fun saveSearches(l: List<String>) {
+        sp.edit().putString("sh", JSONArray(l.take(60)).toString()).apply()
+    }
+
+    fun addSearch(q: String) {
+        val t = q.trim()
+        if (t.isEmpty()) return
+        val l = searches().toMutableList()
+        l.removeAll { it.equals(t, true) }
+        l.add(0, t)
+        saveSearches(l)
+    }
+
+    fun removeSearch(q: String) = saveSearches(searches().filterNot { it.equals(q, true) })
+
+    fun clearSearches() = sp.edit().remove("sh").apply()
+
     fun saved(): List<Item> = load("saved")
     fun addSaved(title: String, url: String, time: Long) { val l = load("saved"); l.add(0, Item(title, url, time)); save("saved", l.take(200)) }
     fun removeSaved(time: Long) { val l = load("saved"); l.removeAll { it.time == time }; save("saved", l) }
