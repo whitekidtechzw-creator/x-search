@@ -126,4 +126,94 @@ async function stockRoute(req, res) {
   res.status(404).json({ error: 'not_found' });
 }
 
-module.exports = { stockRoute, parseStooq, youtube, ddg, commonsImages, ytParseHtml, ytFromData, ddgParse };
+
+// ---------- more keyless web sources (so one blocked engine never means "Couldn't load results") ----------
+function hostOfUrl(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } }
+function mk(title, u, desc) { const host = hostOfUrl(u); return { title: clean(title), url: u, desc: clean(desc), thumb: '', host, fav: favOf(host), age: '', dur: '' }; }
+function bingParse(html) {
+  const out = [];
+  for (const b of html.split(/<li class="b_algo[^"]*"/).slice(1)) {
+    const a = /<h2[^>]*>\s*<a[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/.exec(b); if (!a) continue;
+    let u = a[1].replace(/&amp;/g, '&');
+    const m = /[?&]u=a1([^&]+)/.exec(u);
+    if (m) { try { u = Buffer.from(m[1], 'base64url').toString('utf8'); } catch (e) { continue; } }
+    if (!/^https:\/\//i.test(u)) continue;
+    const sn = /<p[^>]*>([\s\S]*?)<\/p>/.exec(b);
+    out.push(mk(a[2], u, sn ? sn[1] : ''));
+  }
+  return out;
+}
+async function bing(q, page, news) {
+  const r = await fetch('https://www.bing.com/search?setlang=en&cc=us&first=' + (page * 10 + 1) + '&q=' + encodeURIComponent(news ? q + ' news' : q), { signal: AbortSignal.timeout(8000), headers: { 'User-Agent': UA, 'Accept-Language': 'en-US,en;q=0.9' } });
+  if (!r.ok) throw new Error('bing_' + r.status);
+  return bingParse(await r.text());
+}
+function mojeekParse(html) {
+  const out = [];
+  for (const b of html.split(/<li[\s>]/).slice(1)) {
+    const a = /<a[^>]*class="[^"]*\btitle\b[^"]*"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/.exec(b) || /<a[^>]*href="([^"]+)"[^>]*class="[^"]*\btitle\b[^"]*"[^>]*>([\s\S]*?)<\/a>/.exec(b);
+    if (!a) continue;
+    const u = a[1].replace(/&amp;/g, '&'); if (!/^https:\/\//i.test(u)) continue;
+    const sn = /<p class="s"[^>]*>([\s\S]*?)<\/p>/.exec(b);
+    out.push(mk(a[2], u, sn ? sn[1] : ''));
+  }
+  return out;
+}
+async function mojeek(q, page, news) {
+  const r = await fetch('https://www.mojeek.com/search?q=' + encodeURIComponent(news ? q + ' news' : q) + (page ? '&s=' + (page * 10 + 1) : ''), { signal: AbortSignal.timeout(8000), headers: { 'User-Agent': UA } });
+  if (!r.ok) throw new Error('mojeek_' + r.status);
+  return mojeekParse(await r.text());
+}
+function ddgLiteParse(html) {
+  const out = [], re = /<a\s([^>]*class=['"]result-link['"][^>]*)>([\s\S]*?)<\/a>/g; let m;
+  while ((m = re.exec(html))) {
+    let u = ((/href=['"]([^'"]+)['"]/.exec(m[1]) || [])[1] || '').replace(/&amp;/g, '&');
+    const mm = /[?&]uddg=([^&]+)/.exec(u); if (mm) { try { u = decodeURIComponent(mm[1]); } catch (e) { continue; } }
+    if (u.startsWith('//')) u = 'https:' + u;
+    if (!/^https:\/\//i.test(u)) continue;
+    const sn = /<td[^>]*class=['"]result-snippet['"][^>]*>([\s\S]*?)<\/td>/.exec(html.slice(m.index + m[0].length, m.index + m[0].length + 1500));
+    out.push(mk(m[2], u, sn ? sn[1] : ''));
+  }
+  return out;
+}
+async function ddgLite(q, page, news) {
+  const p = new URLSearchParams({ q: news ? q + ' news' : q, kl: 'wt-wt' });
+  const r = await fetch('https://lite.duckduckgo.com/lite/', { method: 'POST', signal: AbortSignal.timeout(8000), headers: { 'User-Agent': UA, 'Content-Type': 'application/x-www-form-urlencoded' }, body: p });
+  if (!r.ok) throw new Error('lite_' + r.status);
+  return ddgLiteParse(await r.text());
+}
+async function wikiWeb(q) {
+  const r = await fetch('https://en.wikipedia.org/w/api.php?action=query&list=search&srlimit=10&format=json&srsearch=' + encodeURIComponent(q), { signal: AbortSignal.timeout(7000), headers: { 'User-Agent': 'x-search/1.0' } });
+  if (!r.ok) return [];
+  const j = await r.json();
+  return ((j.query && j.query.search) || []).map(x => mk(x.title + ' - Wikipedia', 'https://en.wikipedia.org/wiki/' + encodeURIComponent(String(x.title).replace(/ /g, '_')), x.snippet));
+}
+async function bingImages(q, page) {
+  const r = await fetch('https://www.bing.com/images/async?q=' + encodeURIComponent(q) + '&first=' + (page * 35 + 1) + '&count=35&mmasync=1&setlang=en', { signal: AbortSignal.timeout(8000), headers: { 'User-Agent': UA } });
+  if (!r.ok) return [];
+  const html = await r.text(), out = [], re = /\sm="(\{[^"]+\})"/g; let m;
+  while ((m = re.exec(html))) {
+    try {
+      const j = JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
+      if (!/^https:\/\//.test(j.murl || '')) continue;
+      const host = hostOfUrl(j.purl || j.murl);
+      out.push({ title: clean(j.t || ''), url: j.purl || j.murl, desc: '', thumb: j.turl || j.murl, img: j.murl, host, fav: favOf(host), age: '', source: host });
+    } catch (e) {}
+  }
+  return out;
+}
+// runs the sources side by side and returns the first one that gives results ([] if none do)
+function firstGood(fns) {
+  return new Promise(res => {
+    let left = fns.length; if (!left) return res([]);
+    const miss = () => { if (--left === 0) res([]); };
+    fns.forEach(f => Promise.resolve().then(f).then(r => { if (r && r.length) res(r); else miss(); }, miss));
+  });
+}
+async function webAny(q, page, news, safe) {
+  const r = await firstGood([() => ddg(q, page, news, safe), () => bing(q, page, news), () => mojeek(q, page, news), () => ddgLite(q, page, news)]);
+  if (r.length || page) return r;
+  return wikiWeb(q).catch(() => []);
+}
+
+module.exports = { webAny, bingImages, bing, mojeek, ddgLite, wikiWeb, bingParse, mojeekParse, ddgLiteParse, firstGood, stockRoute, parseStooq, youtube, ddg, commonsImages, ytParseHtml, ytFromData, ddgParse };

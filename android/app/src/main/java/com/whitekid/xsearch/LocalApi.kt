@@ -105,18 +105,51 @@ object LocalApi {
             .put("host", host).put("fav", "").put("age", age).put("dur", "")
     }
 
+    /** every engine runs at the same time; the first one with results wins, so one blocked engine never empties the page */
     private fun localWeb(q: String, page: Int, tf: String): List<JSONObject> {
-        val a = ddgWeb(q, page, tf)
-        if (a.isNotEmpty()) return a
-        return bingWeb(q, page)
+        val r = firstNonEmpty(
+            listOf(
+                { ddgWeb(q, page, tf, false) },
+                { ddgWeb(q, page, tf, true) },
+                { bingWeb(q, page) },
+                { mojeekWeb(q, page) },
+                { ddgLite(q) }
+            ), 11000L
+        )
+        if (r.isNotEmpty() || page > 0) return r
+        return wikiWeb(q)
     }
 
+    private fun firstNonEmpty(tasks: List<() -> List<JSONObject>>, waitMs: Long): List<JSONObject> {
+        val cs = java.util.concurrent.ExecutorCompletionService<List<JSONObject>>(pool)
+        val fs = tasks.map { t -> cs.submit(java.util.concurrent.Callable { try { t() } catch (e: Exception) { emptyList<JSONObject>() } }) }
+        val end = System.currentTimeMillis() + waitMs
+        try {
+            for (i in tasks.indices) {
+                val left = end - System.currentTimeMillis()
+                if (left <= 0) break
+                val f = cs.poll(left, java.util.concurrent.TimeUnit.MILLISECONDS) ?: break
+                val r = try { f.get() } catch (e: Exception) { emptyList<JSONObject>() }
+                if (r.isNotEmpty()) return r
+            }
+        } finally { fs.forEach { it.cancel(true) } }
+        return emptyList()
+    }
+
+    private fun post(url: String, form: String, timeout: Int): String? = try {
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.connectTimeout = timeout; c.readTimeout = timeout; c.requestMethod = "POST"; c.doOutput = true
+        c.setRequestProperty("User-Agent", UA); c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+        c.outputStream.use { it.write(form.toByteArray(Charsets.UTF_8)) }
+        if (c.responseCode in 200..299) c.inputStream.bufferedReader().use { it.readText() } else null
+    } catch (e: Exception) { null }
+
     /** DuckDuckGo's lite HTML page, 30 results per request; we hand back 10 per page like the server does. */
-    private fun ddgWeb(q: String, page: Int, tf: String): List<JSONObject> {
+    private fun ddgWeb(q: String, page: Int, tf: String, viaPost: Boolean): List<JSONObject> {
         val block = page / 3
-        var u = "https://html.duckduckgo.com/html/?q=" + enc(q) + (if (block > 0) "&s=${block * 30}&dc=${block * 30 + 1}" else "")
-        if (tf in listOf("d", "w", "m", "y")) u += "&df=$tf"
-        val html = get(u, 9000) ?: return emptyList()
+        val extra = (if (block > 0) "&s=${block * 30}&dc=${block * 30 + 1}" else "") + (if (tf in listOf("d", "w", "m", "y")) "&df=$tf" else "")
+        val html = (if (viaPost) post("https://html.duckduckgo.com/html/", "q=" + enc(q) + extra, 9000)
+                    else get("https://html.duckduckgo.com/html/?q=" + enc(q) + extra, 9000)) ?: return emptyList()
         val doc = Jsoup.parse(html, "https://duckduckgo.com/")
         val out = ArrayList<JSONObject>()
         for (r in doc.select("div.result")) {
@@ -131,6 +164,47 @@ object LocalApi {
         }
         val from = (page % 3) * 10
         return out.drop(from).take(10)
+    }
+
+    private fun ddgLite(q: String): List<JSONObject> {
+        val html = post("https://lite.duckduckgo.com/lite/", "q=" + enc(q), 9000) ?: return emptyList()
+        val doc = Jsoup.parse(html, "https://duckduckgo.com/")
+        val out = ArrayList<JSONObject>()
+        for (a in doc.select("a.result-link")) {
+            var href = a.attr("href")
+            if (href.startsWith("//")) href = "https:$href"
+            val real = Uri.parse(href).getQueryParameter("uddg") ?: href
+            if (!real.startsWith("http")) continue
+            val sn = a.parent()?.parent()?.nextElementSibling()?.selectFirst(".result-snippet")?.text() ?: ""
+            out.add(item(a.text(), real, sn))
+        }
+        return out.take(10)
+    }
+
+    private fun mojeekWeb(q: String, page: Int): List<JSONObject> {
+        val html = get("https://www.mojeek.com/search?q=" + enc(q) + (if (page > 0) "&s=${page * 10 + 1}" else ""), 9000) ?: return emptyList()
+        val doc = Jsoup.parse(html, "https://www.mojeek.com/")
+        val out = ArrayList<JSONObject>()
+        for (a in doc.select("a.title")) {
+            val real = a.attr("href")
+            if (!real.startsWith("http")) continue
+            val sn = a.parent()?.parent()?.selectFirst("p.s")?.text() ?: ""
+            out.add(item(a.text(), real, sn))
+        }
+        return out.take(10)
+    }
+
+    /** last resort: Wikipedia's search API almost always answers */
+    private fun wikiWeb(q: String): List<JSONObject> {
+        val body = get("https://en.wikipedia.org/w/api.php?action=query&list=search&srlimit=10&format=json&srsearch=" + enc(q), 8000) ?: return emptyList()
+        val arr = try { JSONObject(body).getJSONObject("query").getJSONArray("search") } catch (e: Exception) { return emptyList() }
+        val out = ArrayList<JSONObject>()
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            val t = o.optString("title")
+            out.add(item("$t - Wikipedia", "https://en.wikipedia.org/wiki/" + enc(t.replace(' ', '_')), Jsoup.parse(o.optString("snippet")).text()))
+        }
+        return out
     }
 
     private fun bingWeb(q: String, page: Int): List<JSONObject> {

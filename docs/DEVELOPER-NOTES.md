@@ -39,6 +39,12 @@ Read an answer aloud with the **Read aloud** button (uses the phone's text-to-sp
 Question-style searches show an **AI Overview** card. Settings > **AI Overview (auto)** makes it answer automatically; otherwise it waits for your tap.
 Unlike Google you see which engine answered, can **ask another model** (Gemini, ChatGPT, Claude, DeepSeek, Grok) with one tap to compare, copy, have it read aloud, or continue in chat.
 
+## New in v2.34: results that always load, AI that answers itself, Google-style tabs and desktop site
+- **"Couldn't load results" fixed**: the phone engine (`LocalApi.kt`) and the server (`freesearch.js`) try DuckDuckGo (GET and POST), DuckDuckGo Lite, Bing and Mojeek at the same time and use the first that answers, with Wikipedia as a last resort. The page retries once too. **Rebuild the APK and redeploy `server.js` + `freesearch.js`.**
+- **x-AI Overview starts by itself** on every search (new setting key `aiov2`).
+- **Tab line like Google**: AI Mode, All, Images, Videos, Short videos, News, Forums, More and Tools, underline instead of pills.
+- **Desktop site like Google's desktop**: left rail, wide search bar, flat results column (`html.desk`).
+
 ## New in v27: features browsers took years to build
 - **Quick actions** (Chrome): type `clear history`, `dark mode`, `incognito`, `bookmarks`, `settings`, `data saver`, `translate page`... and an **Action** row appears in the suggestions.
 - **Collections & Reading list** (Edge/Bing): on any result tap the three dots > **Read later** or **Save to collection**. Open them from the menu > Collections & reading list. Copy a list, remove items, make your own collections.

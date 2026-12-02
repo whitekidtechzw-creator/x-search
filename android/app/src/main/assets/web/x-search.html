@@ -455,10 +455,10 @@ body.r .res{padding:16px 18px}
 body.r .res .ti{color:var(--ln);font-weight:650;font-size:18px;line-height:1.3}
 body.r .res .sn{font-weight:600;color:var(--tx)}
 body.r .res .u img{border-radius:10px;box-shadow:0 0 0 1px var(--bd)}
-body.r #tabs{gap:6px!important;padding:6px 10px 8px!important}
-.tab,.tab.on{border:0!important}
-.tab{border-radius:999px;padding:7px 14px!important;color:var(--mut)}
-.tab.on{background:linear-gradient(120deg,var(--ac),var(--ac2));color:#fff!important}
+body.r #tabs{gap:0!important;padding:0 4px!important}
+.tab{border:0!important;border-bottom:3px solid transparent!important;border-radius:0;background:none;padding:11px 14px!important;color:var(--mut)}
+.tab.on{background:none;border-bottom-color:var(--tx)!important;color:var(--tx)!important;font-weight:600}
+.tab .cr{font-size:10px;margin-left:4px}
 .tools button{border-radius:999px}
 .fld{border-radius:999px}
 .pn h2{border-bottom:0}
@@ -489,10 +489,39 @@ dialog{border-radius:26px;border:1px solid var(--bd);background:var(--cd);color:
 dialog::backdrop{background:rgba(8,8,20,.55);backdrop-filter:blur(3px)}
 dialog .row2{padding:10px 0;border-bottom:1px solid var(--bd)}
 dialog select,dialog input[type=text]{border-radius:14px;border:1px solid var(--bd);background:var(--bg2);color:var(--tx);padding:9px 12px}
+
+/* ===== V2.34: Google-style tab line, dropdowns, desktop site ===== */
+.tdd{position:fixed;z-index:200;min-width:170px;background:var(--cd);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--sh);padding:6px;color:var(--tx)}
+.tdd div{padding:10px 12px;border-radius:8px;cursor:pointer;font-size:14px}.tdd div:hover,.tdd div.on{background:var(--bg2)}
+#side,#shr,#sLogo{display:none}
+html.desk body.r{background:var(--cd)}
+html.desk body.r #side{display:flex;position:fixed;left:0;top:0;bottom:0;width:68px;flex-direction:column;align-items:center;justify-content:space-between;padding:14px 0;background:var(--bg);z-index:35}
+html.desk body.r #side>div{display:flex;flex-direction:column;align-items:center;gap:14px}
+html.desk body.r #sLogo{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:linear-gradient(120deg,var(--ac),var(--ac2));color:#fff;font-weight:800;font-size:20px;cursor:pointer}
+html.desk body.r #side .ic{color:var(--tx)}
+html.desk body.r:not(.sp) #top{max-width:none;margin:0;padding:10px 24px 0 92px;box-shadow:none;border-bottom:1px solid var(--bd);background:var(--cd)}
+html.desk body.r:not(.sp) #bk,html.desk body.r:not(.sp) .brand{display:none!important}
+html.desk body.r:not(.sp) #top .hd{order:2;flex:0 1 720px;max-width:720px;padding:0 0 8px!important}
+html.desk body.r:not(.sp) #shr{display:grid;order:3;margin:0 0 8px auto}
+html.desk body.r:not(.sp) #tbm{order:4;margin:0 0 8px}
+html.desk body.r:not(.sp) #av{display:grid!important;order:5;margin:0 0 8px 4px}
+html.desk body.r:not(.sp) #top #tabs{order:6;flex:0 0 100%;padding:0!important}
+html.desk body.r .fld{height:46px;border-radius:24px;background:var(--cd);border:1px solid transparent;box-shadow:0 1px 6px rgba(32,33,36,.28)}
+html.desk body.r .go2{order:9;color:var(--ac)}
+html.desk body.r:not(.sp) .mnu{right:24px;top:58px}
+html.desk #tools{max-width:none;margin:0;padding:8px 24px 8px 92px;border-bottom:1px solid var(--bd)}
+html.desk .tools button{border:0;background:none;color:var(--mut);border-radius:6px;padding:6px 10px}
+html.desk .tools button.on{background:var(--bg2);color:var(--tx)}
+html.desk body.r #out{max-width:none!important;width:720px;margin:0 0 0 92px!important;padding:16px 0 60px!important}
+html.desk body.r .res{background:none;border:0!important;box-shadow:none!important;border-radius:0!important;margin:0 0 26px!important;padding:0!important}
+html.desk body.r .res .ti{font-size:20px;font-weight:400;color:var(--ln)}
+html.desk body.r .pn{margin:0 0 20px!important;border-radius:16px!important;box-shadow:none!important}
+html.desk body.r footer{margin-left:92px}
 </style>
 </head>
 <body>
 <div class="fx"><i></i><i></i><i></i></div>
+<aside id="side"><div><div class="slogo" id="sLogo" title="x-search">x</div><button class="ic" id="sNew" title="New search" aria-label="New search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button></div><button class="ic" id="sSet" title="Settings" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button></aside>
 <div id="top">
 <button class="ic" id="hmb" title="Home" aria-label="Home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg></button>
 <div class="util">
@@ -500,6 +529,7 @@ dialog select,dialog input[type=text]{border-radius:14px;border:1px solid var(--
 <button class="ic" id="bk" title="Back" aria-label="Back">←</button>
 <button class="ic bmb" id="bm" title="Bookmark this search" aria-label="Bookmark">☆</button>
 <button class="ic" id="av" title="Settings" aria-label="Settings">X</button>
+<button class="ic" id="shr" title="Share" aria-label="Share"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg></button>
 <button class="ic" id="tbm" title="Menu" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
 <div class="mnu" id="mnu"></div>
 </div>
@@ -550,6 +580,10 @@ const A=(href,x,c)=>{const a=h('a',c,x);a.href=href;a.target='_blank';a.rel='noo
 const txt=s=>new DOMParser().parseFromString(s||'','text/html').body.textContent;
 const https=u=>/^https:\/\//i.test(u||'')?u:'';
 const store={get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const UA0=navigator.userAgent;
+/* desktop site: a desktop browser, or the app's "Desktop site" switch (it sends a desktop user agent) */
+const DESK=(!/Android|iPhone|iPad|iPod|Mobile/i.test(UA0)&&/X11|Windows NT|Macintosh|CrOS/.test(UA0))||matchMedia('(min-width:1000px) and (pointer:fine)').matches;
+if(DESK){document.documentElement.classList.add('desk');const vm0=document.querySelector('meta[name=viewport]');if(vm0&&Math.min(screen.width,screen.height)<900)vm0.content='width=980, initial-scale=1'}
 const IS_APP=/XSearchApp/.test(navigator.userAgent);if(IS_APP){document.documentElement.classList.add('app');const vm=document.querySelector('meta[name=viewport]');if(vm)vm.content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover'}
 const host0=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return''}};
 /* logos: our own server fetches the real icon (Play Store app icon or the site's logo); falls back to Google's service, then a letter */
@@ -574,7 +608,11 @@ brave:{n:'Brave',web:'https://search.brave.com/search?q=%s',images:'https://sear
 };
 const FIX={maps:'https://www.openstreetmap.org/search?query=%s',youtube:'https://www.youtube.com/results?search_query=%s',wiki:'https://en.wikipedia.org/w/index.php?search=%s',code:'https://github.com/search?q=%s',so:'https://stackoverflow.com/search?q=%s'};
 const BANG={g:['google','web'],yt:['','youtube'],w:['','wiki'],gh:['','code'],maps:['','maps'],so:['','so'],img:['','images'],news:['','news']};
-const CATS=[['aimode','AI Mode'],['all','All'],['apps','Apps'],['images','Images'],['videos','Videos'],['news','News'],['create','Create'],['maps','Maps'],['more','More']];
+const CATS=[['aimode','AI Mode'],['all','All'],['images','Images'],['videos','Videos'],['shorts','Short videos'],['news','News'],['forums','Forums'],['apps','Apps'],['create','Create'],['maps','Maps'],['more','More']];
+/* the tab line is like Google's: these sit in the row, the rest hide under More, time filters under Tools */
+const TABROW=['aimode','all','images','videos','shorts','news','forums'];
+const MORE=[['apps','Apps'],['maps','Maps'],['create','Create images'],['more','More tools']];
+const TOOLCATS=['all','apps','videos','shorts','news','forums'];
 const LINKS=[['YouTube','https://www.youtube.com'],['GitHub','https://github.com'],['Wikipedia','https://www.wikipedia.org'],['Reddit','https://www.reddit.com'],['Maps','https://maps.google.com'],['Stack Overflow','https://stackoverflow.com'],['Hacker News','https://news.ycombinator.com']];
 const APPSL=[['Mail','https://mail.google.com'],['Drive','https://drive.google.com'],['Maps','https://maps.google.com'],['YouTube','https://www.youtube.com'],['Calendar','https://calendar.google.com'],['Photos','https://photos.google.com'],['Docs','https://docs.google.com'],['Translate','https://translate.google.com'],['News','https://news.google.com']];
 const TRY=['whatsapp app download','tiktok apk','champions league table','25 km to mi','15% of 240','time in tokyo','lion photos','best free vpn app'];
@@ -630,6 +668,9 @@ $('bm').onclick=()=>{if(st.q)toggleBm({k:'q',t:st.q})};
 
 /* ---------- API ---------- */
 const AC=new Map();
+async function apiTry(u){try{const r=await fetch(u);let j={};try{j=await r.json()}catch(e){}return {ok:r.ok,status:r.status,j}}catch(e){return {ok:false,status:0,j:{}}}}
+async function wikiFallback(t){try{const r=await fetch('https://en.wikipedia.org/w/api.php?action=query&list=search&srlimit=10&format=json&origin=*&srsearch='+encodeURIComponent(t));const j=await r.json();
+ return ((j.query||{}).search||[]).map(x=>({title:x.title+' - Wikipedia',url:'https://en.wikipedia.org/wiki/'+encodeURIComponent(x.title.replace(/ /g,'_')),desc:txt(x.snippet).replace(/\s+/g,' '),thumb:'',host:'en.wikipedia.org',fav:'',age:'',dur:''}))}catch(e){return[]}}
 async function api(type,t,offset){
  const loc=store.get('loc',null);
  let u='/api/search?type='+type+'&q='+encodeURIComponent(t)+'&offset='+(offset||0);
@@ -637,10 +678,14 @@ async function api(type,t,offset){
  if(st.tf&&type!=='images')u+='&tf='+st.tf;
  if(store.get('safe',false))u+='&safe=1';
  if(AC.has(u))return applyRules(type,AC.get(u));
- const r=await fetch(u);let j={};try{j=await r.json()}catch(e){}
- if(!r.ok)throw j;
- const res=j.results||[];if(AC.size>150)AC.clear();AC.set(u,res);return applyRules(type,res);
-}
+ let a=await apiTry(u);
+ /* one quiet retry (a sleeping server or a blocked engine often works the second time) */
+ if(!(a.ok&&(a.j.results||[]).length)&&a.status!==429&&!(a.ok&&offset>0)){await new Promise(z=>setTimeout(z,700));const b=await apiTry(u);if(b.ok||!a.ok)a=b}
+ let res=a.ok?(a.j.results||[]):null;
+ if((!res||!res.length)&&!offset&&(type==='web'||type==='news')){const w=await wikiFallback(t);if(w.length)res=w}
+ if(res===null)throw a.j||{};
+ if(res.length){if(AC.size>150)AC.clear();AC.set(u,res)}
+ return applyRules(type,res)}
 
 /* ---------- your own ranking: block sites, boost sites (Google never lets you) ---------- */
 const RU=()=>{const r=store.get('rules',null)||{};return {block:r.block||[],boost:r.boost||[]}};
@@ -659,7 +704,8 @@ function rulesModal(){modal('Site rules',b=>{const R=RU();b.appendChild(h('div',
 function fail(box,e,t,cat){
  const c=h('div','pn failc');
  c.appendChild(h('div','sub',e&&e.error==='slow_down'?'Too many searches at once. Wait a few seconds.':'Couldn\u2019t load results right now.'));
- const b=h('button','btn','Try again');b.onclick=()=>{AC.clear();render()};c.appendChild(b);box.appendChild(c)}
+ const b=h('button','btn','Try again');b.onclick=()=>{AC.clear();render()};c.appendChild(b);
+ const o=A('https://duckduckgo.com/?q='+encodeURIComponent(t),'Search on DuckDuckGo','btn');o.style.marginLeft='8px';c.appendChild(o);box.appendChild(c)}
 
 /* ---------- instant answers ---------- */
 const UN={length:{m:1,km:1000,cm:.01,mm:.001,mi:1609.344,ft:.3048,in:.0254,yd:.9144},mass:{kg:1,g:.001,lb:.453592,oz:.0283495}};
@@ -898,14 +944,27 @@ function render(){
  else if(cat==='images'){const box=h('div','grid');out.appendChild(box);feed('images',t,box,tok,imgItem)}
  else if(cat==='videos'){const box=h('div');out.appendChild(box);feed('videos',t,box,tok,videoItem)}
  else if(cat==='news'){const box=h('div');out.appendChild(box);feed('news',t,box,tok,webItem)}
+ else if(cat==='shorts'){const box=h('div');out.appendChild(box);feed('videos',t+' #shorts',box,tok,videoItem)}
+ else if(cat==='forums'){const box=h('div');out.appendChild(box);feed('web',t+' forum discussion reddit quora',box,tok,webItem)}
  else if(cat==='more')out.appendChild(moreTools(t));
  else{const mb=h('div');out.appendChild(mb);mapCard(t,mb,tok).catch(()=>{});out.appendChild(launch(t,cat))}
 }
 const TF=[['','Any time'],['d','Past 24 hours'],['w','Past week'],['m','Past month'],['y','Past year']];
 function tools(){let tl=$('tools');if(!tl){tl=h('div','tools');tl.id='tools';$('top').after(tl)}
- tl.innerHTML='';tl.style.display=st.q&&['all','apps','videos','news'].includes(st.cat)?'flex':'none';
+ tl.innerHTML='';tl.style.display=st.q&&TOOLCATS.includes(st.cat)&&(st.toolsOpen||st.tf)?'flex':'none';
  TF.forEach(x=>{const b=h('button',st.tf===x[0]?'on':'',x[1]);b.onclick=()=>{st.tf=x[0];tools();render();window.scrollTo(0,0)};tl.appendChild(b)})}
-function tabs(){const n=$('tabs');n.innerHTML='';tools();CATS.forEach(c=>{const b=h('button','tab'+(st.cat===c[0]?' on':''),c[1]);b.onclick=()=>{st.cat=c[0];tabs();if(st.q){render();window.scrollTo(0,0)}};n.appendChild(b)})}
+function closeDd(){const m=$('tdd');if(m)m.remove()}
+function ddMenu(btn,items){closeDd();const r=btn.getBoundingClientRect(),m=h('div','tdd');m.id='tdd';
+ items.forEach(it=>{const d=h('div',it[2]?'on':null,it[0]);d.onclick=ev=>{ev.stopPropagation();closeDd();it[1]()};m.appendChild(d)});
+ document.body.appendChild(m);m.style.top=(r.bottom+2)+'px';m.style.left=Math.max(8,Math.min(r.left,innerWidth-m.offsetWidth-8))+'px';
+ setTimeout(()=>document.addEventListener('click',closeDd,{once:true}),0)}
+function tabs(){const n=$('tabs');n.innerHTML='';tools();closeDd();
+ const pick=k=>{st.cat=k;tabs();if(st.q){render();window.scrollTo(0,0)}};
+ CATS.filter(c=>TABROW.includes(c[0])).forEach(c=>{const b=h('button','tab'+(st.cat===c[0]?' on':''),c[1]);b.onclick=()=>pick(c[0]);n.appendChild(b)});
+ const mi=MORE.find(m=>m[0]===st.cat),mb=h('button','tab'+(mi?' on':''),mi?mi[1]:'More');mb.appendChild(h('span','cr','\u25be'));
+ mb.onclick=ev=>{ev.stopPropagation();ddMenu(mb,MORE.map(m=>[m[1],()=>pick(m[0]),m[0]===st.cat]))};n.appendChild(mb);
+ const tb=h('button','tab tl','Tools'),cr=h('span','cr',st.toolsOpen?'\u25b4':'\u25be');tb.appendChild(cr);
+ tb.onclick=()=>{st.toolsOpen=!st.toolsOpen;cr.textContent=st.toolsOpen?'\u25b4':'\u25be';tools()};n.appendChild(tb)}
 function go(text,lucky){
  text=(text||'').trim();if(!text)return;hideSg();q.blur();spClose(true);
  const am=text.match(/^@ai\b\s*(.*)$/i);if(am){q.value='';xaiChat(am[1].trim());return}
@@ -1005,7 +1064,7 @@ function settings(){modal('Settings',b=>{
  ts.onchange=()=>{store.set('theme',ts.value||null);if(ts.value)document.documentElement.setAttribute('data-theme',ts.value);else{document.documentElement.removeAttribute('data-theme');window.sysTheme&&sysTheme()}};th.appendChild(ts);b.appendChild(th);
  const en=h('div','row2');en.appendChild(h('label',null,'Fallback engine (if live results are off)'));const es=h('select');Object.keys(ENG).forEach(k=>{const op=h('option',null,ENG[k].n);op.value=k;es.appendChild(op)});es.value=eng();es.onchange=()=>store.set('eng',es.value);en.appendChild(es);b.appendChild(en);
  v27Settings(b);const bt=h('div');bt.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin-top:14px';
- [['Permissions',()=>{gd.close();openPerm()}],['Clear history',()=>{store.set('hist',[]);rec();toast('History cleared')}],['Clear bookmarks',()=>{store.set('bm',[]);bmBtn();toast('Bookmarks cleared')}],['Reset shortcuts',()=>{store.set('tiles',null);tiles();toast('Shortcuts reset')}],['Online AI: '+(aiOn()?'on':'off'),()=>{store.set('aion',!aiOn());toast('Online AI '+(aiOn()?'on':'off'));gd.close()}],['AI answer in results: '+(AIOVOn()?'on':'off'),()=>{store.set('aiov',!AIOVOn());toast('AI answer in results '+(AIOVOn()?'on':'off'));gd.close()}],['About x-search',()=>{gd.close();modal('About x-search',b=>{const t=h('div');t.style.cssText='font-size:18px;font-weight:600;padding:4px 0';t.textContent='x-search';b.appendChild(t);const d=h('div');d.style.padding='4px 0 10px';d.textContent='Developed by Whitekid Techzw x Sancho Tech';b.appendChild(d);b.appendChild(h('div','sub','Search, AI Mode, team cards, image creator, app installs, tabs and more. No ads, no tracking.'))})}],['Site rules ('+(RU().block.length+RU().boost.length)+')',()=>{gd.close();rulesModal()}],['Daily wallpaper: '+(store.get('wall',false)===true?'on':'off'),()=>{store.set('wall',store.get('wall',false)!==true);applyWallpaper();toast('Daily wallpaper '+(store.get('wall',false)===true?'on':'off'));gd.close()}],['Trending on home: '+(store.get('trend',true)===false?'off':'on'),()=>{store.set('trend',store.get('trend',true)===false);toast('Trending '+(store.get('trend',true)===false?'off':'on')+' (applies next visit)');gd.close()}],['Backup & restore',()=>{gd.close();backupModal()}]].forEach(x=>{const c=h('button','btn',x[0]);c.onclick=x[1];bt.appendChild(c)});b.appendChild(bt)})}
+ [['Permissions',()=>{gd.close();openPerm()}],['Clear history',()=>{store.set('hist',[]);rec();toast('History cleared')}],['Clear bookmarks',()=>{store.set('bm',[]);bmBtn();toast('Bookmarks cleared')}],['Reset shortcuts',()=>{store.set('tiles',null);tiles();toast('Shortcuts reset')}],['Online AI: '+(aiOn()?'on':'off'),()=>{store.set('aion',!aiOn());toast('Online AI '+(aiOn()?'on':'off'));gd.close()}],['AI answer in results: '+(AIOVOn()?'on':'off'),()=>{store.set('aiov2',!AIOVOn());toast('AI answer in results '+(AIOVOn()?'on':'off'));gd.close()}],['About x-search',()=>{gd.close();modal('About x-search',b=>{const t=h('div');t.style.cssText='font-size:18px;font-weight:600;padding:4px 0';t.textContent='x-search';b.appendChild(t);const d=h('div');d.style.padding='4px 0 10px';d.textContent='Developed by Whitekid Techzw x Sancho Tech';b.appendChild(d);b.appendChild(h('div','sub','Search, AI Mode, team cards, image creator, app installs, tabs and more. No ads, no tracking.'))})}],['Site rules ('+(RU().block.length+RU().boost.length)+')',()=>{gd.close();rulesModal()}],['Daily wallpaper: '+(store.get('wall',false)===true?'on':'off'),()=>{store.set('wall',store.get('wall',false)!==true);applyWallpaper();toast('Daily wallpaper '+(store.get('wall',false)===true?'on':'off'));gd.close()}],['Trending on home: '+(store.get('trend',true)===false?'off':'on'),()=>{store.set('trend',store.get('trend',true)===false);toast('Trending '+(store.get('trend',true)===false?'off':'on')+' (applies next visit)');gd.close()}],['Backup & restore',()=>{gd.close();backupModal()}]].forEach(x=>{const c=h('button','btn',x[0]);c.onclick=x[1];bt.appendChild(c)});b.appendChild(bt)})}
 
 /* ---------- find in page ---------- */
 let fm=[],fi=-1;
@@ -1405,7 +1464,7 @@ async function leagueCard(t,box,tok){
   bt.onclick=()=>{open=!open;hide.forEach(r=>r.style.display=open?'':'none');bt.textContent=open?'Fewer standings \u2303':'More standings \u2304'};d.appendChild(bt)}
  box.appendChild(d)}
 const AIQ=/^(how|why|what|who|whom|when|where|which|can|could|should|would|is|are|do|does|did|explain|compare|difference|tell me|write|summari[sz]e|solve|recipe|ideas?|tips?|steps?|meaning|define)\b/i;
-const AIOVOn=()=>store.get('aiov',true)!==false;
+const AIOVOn=()=>store.get('aiov2',true)!==false; /* v2.34: new key, so an old "off" can't keep the overview from answering by itself */
 const SPARK='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 6.3L20.5 10l-6.3 1.7L12 18l-2.2-6.3L3.5 10l6.3-1.7z"/><path d="M19 15l.9 2.1 2.1.9-2.1.9L19 21l-.9-2.1-2.1-.9 2.1-.9z"/></svg>';
 /* the question we really send: overview style, grounded on the live search results */
 function ovPrompt(t){const s=(st.srcs||[]).slice(0,4).map((x,i)=>(i+1)+') '+txt(x.title).slice(0,70)+' - '+txt(x.desc).slice(0,140)+' ('+x.host+')').join('\n');
@@ -1425,11 +1484,13 @@ function ovSources(b){const hs=[],seen={};(st.srcs||[]).forEach(x=>{if(x.host&&!
 function aiCard(t,box){if(!aiOn()||isUrl(t)||APP_INTENT.test(t)||t.length<3||t.length>300)return;
  const d=h('div','pn aov'),hd=h('div','aoh');hd.innerHTML=SPARK;hd.appendChild(h('span',null,'x-AI Overview'));hd.appendChild(h('small',null,'answer right here'));d.appendChild(hd);
  const b=h('div','xb');d.appendChild(b);box.appendChild(d);
- const tok0=st.tok,wordy=t.split(/\s+/).length>=2||/\?\s*$/.test(t)||AIQ.test(t);
+ const tok0=st.tok;
  const idle=()=>{b.innerHTML='';const bt=h('button','btn','\u2728 Ask AI about \u201c'+t.slice(0,40)+'\u201d');bt.onclick=()=>show('ai');b.appendChild(bt)};
  const show=async cmd=>{b.innerHTML='';[92,100,64].forEach(w=>{const k=h('div','sk2');k.style.width=w+'%';b.appendChild(k)});
   await Promise.race([st.srcP||0,new Promise(z=>setTimeout(z,3500))]);if(tok0!==st.tok)return;
-  const r=await aiAsk(cmd,ovPrompt(t));if(tok0!==st.tok)return;b.innerHTML='';
+  let r=await aiAsk(cmd,ovPrompt(t));if(tok0!==st.tok)return;
+  if(r.error&&!show.retried){show.retried=1;await new Promise(z=>setTimeout(z,1200));if(tok0!==st.tok)return;r=await aiAsk(cmd,ovPrompt(t));if(tok0!==st.tok)return}
+  b.innerHTML='';
   if(r.error){b.appendChild(h('div',null,r.error));const rb=h('button','btn','Try again');rb.onclick=()=>show(cmd);b.appendChild(rb);return}
   AIM.seed=t;AIM.log=[{who:'u',t},{who:'a',t:r.text}];
   const body=h('div');aiBody(r.text,body);ovPolish(body);b.appendChild(body);ovSources(b);
@@ -1449,7 +1510,7 @@ function aiCard(t,box){if(!aiOn()||isUrl(t)||APP_INTENT.test(t)||t.length<3||t.l
   fb.onclick=ask;fi.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ask()}};
   const cmpRow=h('div','xr');cmpRow.style.cssText='flex-wrap:wrap;margin-top:8px;align-items:center';cmpRow.appendChild(h('span','sub','Answer with:'));
   [['gemini','Gemini'],['chatgpt','ChatGPT'],['claude','Claude'],['deepseek','DeepSeek'],['grok','Grok']].filter(m=>m[0]!==cmd).forEach(m=>{const c=h('button','btn',m[1]);c.onclick=()=>show(m[0]);cmpRow.appendChild(c)});b.appendChild(cmpRow)};
- if(AIOVOn()&&wordy)show('ai');else idle()}
+ if(AIOVOn())show('ai');else idle()}
 const xlog=[];let xmode='auto';
 const XHINT={aitranslate:'french | text to translate',aigrammar:'Paste the text to correct\u2026',aisummary:'Paste the text to summarise\u2026',aicode:'What should I build?',mathgpt:'A maths problem\u2026'};
 function xaiChat(first){modal('x-AI',b=>{
@@ -1499,7 +1560,7 @@ function backupModal(){modal('Backup & restore',b=>{
   if(!d||typeof d!=='object'){toast('That isn\u2019t a valid backup');return}let n=0;BK.forEach(k=>{if(k in d){store.set(k,d[k]);n++}});rec();tiles();bmBtn();toast('Restored '+n+' items');gd.close()};b.appendChild(r)})}
 
 /* used by the app's Google Drive / clipboard backup (same data as "Backup & restore") */
-const BK2=BK.concat(['safe','saver','trend','aion','aiov','feedr']);
+const BK2=BK.concat(['safe','saver','trend','aion','aiov','aiov2','feedr']);
 window.xsExport=function(){const o={};BK2.forEach(k=>{const v=store.get(k,null);if(v!==null)o[k]=v});return JSON.stringify(o)};
 window.xsImport=function(json){let d;try{d=typeof json==='string'?JSON.parse(json):json}catch(e){return 0}
  if(!d||typeof d!=='object')return 0;let n=0;BK2.forEach(k=>{if(k in d){store.set(k,d[k]);n++}});
@@ -1942,6 +2003,9 @@ function showState(s0){fclose();spClose(true);if(s0&&s0.sp)return;
  st.cat=s0.cat||'all';st.blank=s0.blank||null;st.q=s0.q;q.value=s0.blank?'':s0.q;document.body.classList.add('r');tabs();render();document.title=(s0.blank||s0.q)+' \u2013 x-search';window.scrollTo(0,0)}
 window.addEventListener('popstate',e=>{let s0=e.state;if(!s0){const qq=new URLSearchParams(location.search).get('q');s0=qq?{q:qq,cat:'all'}:null}showState(s0)});
 $('bk').onclick=()=>{if(history.length>1)history.back();else home()};
+$('shr').onclick=()=>{try{shareUrl(location.href,document.title)}catch(e){}};
+$('sNew').onclick=()=>home();$('sLogo').onclick=()=>home();$('sSet').onclick=()=>$('av').click();
+if(DESK)$('tbm').innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">'+[5,12,19].map(y=>[5,12,19].map(x=>'<circle cx="'+x+'" cy="'+y+'" r="1.8"/>').join('')).join('')+'</svg>';
 /* open ?q= links, and ask for permissions once on first visit */
 const tb=new URLSearchParams(location.search).get('tab');if(tb&&CATS.some(c=>c[0]===tb))st.cat=tb;
 const dd=new URLSearchParams(location.search).get('do');if(dd)setTimeout(()=>{({ai:()=>xaiChat(),settings:()=>settings(),bookmarks:()=>bmHist(0),history:()=>bmHist(1),tools:()=>{toolbox();mnu.classList.add('on')}}[dd]||(()=>0))()},300);

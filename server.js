@@ -155,8 +155,12 @@ const PAGE = 10;
 // and fall back to DuckDuckGo when there is no key or the daily quota is used up. Images fall back to Wikimedia Commons.
 async function keylessSearch(type, q, offset, safe) {
   if (type === 'videos') return (await free.youtube(q)).slice(offset * PAGE, offset * PAGE + PAGE);
-  if (type === 'images') return offset ? [] : await free.commonsImages(q);
-  return await free.ddg(q, offset, type === 'news', safe);
+  if (type === 'images') {
+    const b = await free.bingImages(q, offset).catch(() => []);
+    if (b.length || offset) return b;
+    return await free.commonsImages(q).catch(() => []);
+  }
+  return await free.webAny(q, offset, type === 'news', safe);
 }
 app.get('/api/search', async (req, res) => {
   const type = EP[req.query.type] ? req.query.type : 'web';
