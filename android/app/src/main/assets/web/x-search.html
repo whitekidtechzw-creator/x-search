@@ -517,6 +517,26 @@ html.desk body.r .res{background:none;border:0!important;box-shadow:none!importa
 html.desk body.r .res .ti{font-size:20px;font-weight:400;color:var(--ln)}
 html.desk body.r .pn{margin:0 0 20px!important;border-radius:16px!important;box-shadow:none!important}
 html.desk body.r footer{margin-left:92px}
+
+/* ===== V2.35: compact Apps card, sparkle AI Mode tab ===== */
+.apc{padding:4px 0 14px}
+.apc h2{display:flex;align-items:center;gap:10px;justify-content:flex-start;padding:14px 16px 6px;font-size:18px}
+.apc h2 svg{width:26px;height:26px;padding:4px;border-radius:9px;background:linear-gradient(135deg,var(--ac),#14b8a6);color:#fff;flex:none}
+.apc .ar{display:flex;align-items:center;gap:14px;padding:12px 16px;cursor:pointer;border-top:1px solid var(--bd)}
+.apc h2+.ar{border-top:0}
+.apc .ar .ai{width:56px;height:56px;border-radius:16px;background:var(--bg2);flex:none;overflow:hidden;display:grid;place-items:center;font-weight:700;font-size:22px;color:var(--ac)}
+.apc .ar .ai img{width:100%;height:100%;object-fit:cover;display:block}
+.apc .ar .am{flex:1;min-width:0}
+.apc .ar .an{font-size:17px;font-weight:600;color:var(--ac);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.apc .ar .as{font-size:14px;color:var(--mut);margin-top:2px}
+.apc .ar .as b{color:var(--tx);font-weight:600}
+.apc .ar .as .st{color:var(--wa)}
+.apc .ar .ad{font-size:13px;color:var(--mut);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.apc .more{display:flex;align-items:center;justify-content:center;gap:6px;margin:6px 16px 0;height:48px;border-radius:999px;background:var(--bg2);color:var(--tx);font-weight:600;font-size:15px;cursor:pointer;border:0;width:calc(100% - 32px)}
+.apc .more:active{filter:brightness(.95)}
+.tab.aitab{display:inline-flex;align-items:center;gap:5px}
+.tab.aitab svg{width:15px;height:15px;color:var(--ac)}
+.tab.aitab.on svg{color:#14b8a6}
 </style>
 </head>
 <body>
@@ -809,6 +829,32 @@ function appPanel(t,force,tok,sites){
   box.appendChild(p)}).catch(()=>{});
  return wrap}
 
+
+/* compact "Apps" card for the All tab: icon, name, rating, downloads, then "More apps" opens the full install panel */
+function appsCard(t,tok){
+ const hits=APPDB.filter(a=>a.k.test(t.toLowerCase())&&(!a.x||APP_INTENT.test(t)));
+ if(!hits.length&&!APP_INTENT.test(t))return null;
+ const name=cleanApp(t);if(!name||name.length<2)return null;
+ const d=h('div','pn apc'),hd=h('h2');
+ hd.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2" opacity=".55"/></svg>';
+ hd.appendChild(h('span',null,'Apps'));d.appendChild(hd);
+ const open=()=>{st.cat='apps';tabs();render();window.scrollTo(0,0)};
+ const row=(n,icon,fb,rating,dl,line)=>{const r=h('div','ar'),ic=h('div','ai',(n||'?').charAt(0).toUpperCase());
+  if(icon){const im=icon.nodeType?icon:lgImg(icon,56);im.style.objectFit='cover';im.onload=()=>{ic.style.fontSize='0'};ic.appendChild(im)}
+  const m=h('div','am');m.appendChild(h('div','an',n));
+  if(rating||dl){const s=h('div','as');if(rating){const b=h('b',null,(+rating).toFixed(1)+' ');s.appendChild(b);s.appendChild(h('span','st','\u2605'))}
+   if(dl)s.appendChild(document.createTextNode((rating?'  ':'')+'('+dl+')'));m.appendChild(s)}
+  if(line)m.appendChild(h('div','ad',line));r.append(ic,m);r.onclick=open;d.appendChild(r);return r};
+ const more=h('button','more');more.appendChild(h('span',null,'More apps'));more.appendChild(h('span',null,'\u203a'));more.onclick=open;
+ fetch('/api/apps?q='+encodeURIComponent(name)).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{
+  if(tok!==st.tok)return;
+  const list=(j&&j.apps)||[];
+  if(list.length){list.slice(0,3).forEach(a=>row(a.name,a.icon,0,a.rating,a.downloads?fmtN(a.downloads):'',[a.rank==='TRUSTED'?'Scanned: trusted':'Not verified',fmtMB(a.size)].filter(Boolean).join(' \u00b7 ')))}
+  else if(hits.length){hits.slice(0,3).forEach(a=>row(a.n,a.f||a.p?logoImg(a.f,a.p,128):null,0,0,'',a.d))}
+  else{d.remove();return}
+  d.appendChild(more)});
+ return d}
+
 /* ---------- fallback launcher ---------- */
 function launch(t,cat){
  const d=h('div','pn');d.appendChild(h('h2',null,'Results'));
@@ -932,7 +978,7 @@ function render(){
   const kb=h('div');out.appendChild(kb);if(!a)knowledge(t,kb,tok).catch(()=>{});
   const ab=h('div');out.appendChild(ab);if(!a)aiCard(t,ab);
   if(/\b(ucl|champions\s*league)\b/i.test(t))out.appendChild(standings());
-  const ap=appPanel(t,false,tok,false);if(ap)out.appendChild(ap);
+  const ap=appsCard(t,tok);if(ap)out.appendChild(ap);
   // like Google: a few web results first, then videos / news / images / related searches, then the rest
   const box=h('div'),mid=h('div'),box2=h('div'),vb=h('div'),nb=h('div'),ib=h('div'),rb=h('div');
   mid.append(vb,nb,ib,rb);out.append(box,mid,box2);
@@ -960,7 +1006,7 @@ function ddMenu(btn,items){closeDd();const r=btn.getBoundingClientRect(),m=h('di
  setTimeout(()=>document.addEventListener('click',closeDd,{once:true}),0)}
 function tabs(){const n=$('tabs');n.innerHTML='';tools();closeDd();
  const pick=k=>{st.cat=k;tabs();if(st.q){render();window.scrollTo(0,0)}};
- CATS.filter(c=>TABROW.includes(c[0])).forEach(c=>{const b=h('button','tab'+(st.cat===c[0]?' on':''),c[1]);b.onclick=()=>pick(c[0]);n.appendChild(b)});
+ CATS.filter(c=>TABROW.includes(c[0])).forEach(c=>{const b=h('button','tab'+(c[0]==='aimode'?' aitab':'')+(st.cat===c[0]?' on':''),c[1]);if(c[0]==='aimode')b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 6.3L21 10l-6.8 1.7L12 18l-2.2-6.3L3 10l6.8-1.7z"/><path d="M19 15l.9 2.6 2.6.9-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z" opacity=".7"/></svg>');b.onclick=()=>pick(c[0]);n.appendChild(b)});
  const mi=MORE.find(m=>m[0]===st.cat),mb=h('button','tab'+(mi?' on':''),mi?mi[1]:'More');mb.appendChild(h('span','cr','\u25be'));
  mb.onclick=ev=>{ev.stopPropagation();ddMenu(mb,MORE.map(m=>[m[1],()=>pick(m[0]),m[0]===st.cat]))};n.appendChild(mb);
  const tb=h('button','tab tl','Tools'),cr=h('span','cr',st.toolsOpen?'\u25b4':'\u25be');tb.appendChild(cr);
@@ -1848,13 +1894,14 @@ function createView(t,out){
  go2.onclick=make;inp.onkeydown=e=>{if(e.key==='Enter')make()};if(!blank)make()}
 
 /* ---------- install apps from inside the app (Aptoide catalogue, direct .apk) ---------- */
+const fmtN=n=>n>=1e9?+(n/1e9).toFixed(1)+'B':n>=1e6?+(n/1e6).toFixed(n>=1e7?0:1)+'M':n>=1e3?+(n/1e3).toFixed(n>=1e4?0:1)+'K':String(n||'');
 const fmtMB=n=>n>1048576?(n/1048576).toFixed(n>1e8?0:1)+' MB':'';
 async function installList(name,box,tok){
  if(!name||name.length<2)return;let j;try{const r=await fetch('/api/apps?q='+encodeURIComponent(name));j=r.ok?await r.json():null}catch(e){j=null}
  if(!j||!j.apps||!j.apps.length||tok!==st.tok)return;
  const d=h('div','pn');d.appendChild(h('h2',null,'Install '+name+' here'));const inApp=!!(window.XSApp&&window.XSApp.download);
  j.apps.forEach(a=>{const r=h('div','ins');r.appendChild(lgImg(a.icon,44));const m=h('div','m');m.appendChild(h('b',null,a.name));
-  const tr=a.rank==='TRUSTED';m.appendChild(h('small',null,[a.ver,fmtMB(a.size),a.downloads?Math.round(a.downloads/1000).toLocaleString()+'k downloads':'',tr?'\u2705 scanned: trusted':'\u26a0 not verified'].filter(Boolean).join(' \u00b7 ')));r.appendChild(m);
+  const tr=a.rank==='TRUSTED';m.appendChild(h('small',null,[a.ver,fmtMB(a.size),a.downloads?fmtN(a.downloads)+' downloads':'',tr?'\u2705 scanned: trusted':'\u26a0 not verified'].filter(Boolean).join(' \u00b7 ')));r.appendChild(m);
   const b=h('button','btn',inApp?'Install':'Download');b.onclick=()=>{const fn=(a.pkg||a.name).replace(/[^A-Za-z0-9._-]/g,'_')+(a.ver?'-'+a.ver.replace(/[^A-Za-z0-9._-]/g,''):'')+'.apk';if(inApp){if(window.XSApp.downloadApp)window.XSApp.downloadApp(a.url,fn,a.name||'',a.icon||'');else window.XSApp.download(a.url,fn)}else window.open(a.url,'_blank','noopener')};r.appendChild(b);d.appendChild(r)});
  if(inApp&&window.XSApp.openDownloads){const mb=h('button','btn','\ud83d\udce5 My downloads');mb.style.margin='4px 18px 12px';mb.onclick=()=>window.XSApp.openDownloads();d.appendChild(mb)}
  d.appendChild(h('div','warn','From the Aptoide catalogue. Prefer the official store for banking, ID and payment apps. Android asks you to confirm every install.'));box.appendChild(d)}

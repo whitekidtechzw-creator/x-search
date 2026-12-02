@@ -39,6 +39,11 @@ Read an answer aloud with the **Read aloud** button (uses the phone's text-to-sp
 Question-style searches show an **AI Overview** card. Settings > **AI Overview (auto)** makes it answer automatically; otherwise it waits for your tap.
 Unlike Google you see which engine answered, can **ask another model** (Gemini, ChatGPT, Claude, DeepSeek, Grok) with one tap to compare, copy, have it read aloud, or continue in chat.
 
+## New in v2.35: compact Apps card like the phone browser
+- **Apps card** on the All tab: icon, name, rating and download count (248M), with a **More apps** button that opens the full install panel (Apps tab). Live data from `/api/apps`; falls back to the built-in app list.
+- Web results now sit right under the Apps card instead of below two long install panels.
+- **AI Mode** tab has a sparkle. Download counts show as 248M / 5K instead of 248,000k.
+
 ## New in v2.34: results that always load, AI that answers itself, Google-style tabs and desktop site
 - **"Couldn't load results" fixed**: the phone engine (`LocalApi.kt`) and the server (`freesearch.js`) try DuckDuckGo (GET and POST), DuckDuckGo Lite, Bing and Mojeek at the same time and use the first that answers, with Wikipedia as a last resort. The page retries once too. **Rebuild the APK and redeploy `server.js` + `freesearch.js`.**
 - **x-AI Overview starts by itself** on every search (new setting key `aiov2`).
