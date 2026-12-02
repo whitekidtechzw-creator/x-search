@@ -40,6 +40,18 @@ class BrowserStore(ctx: Context) {
         return !had
     }
 
+    /** adds bookmarks that are not here yet (used when restoring a backup) */
+    fun mergeBookmarks(items: List<Item>) {
+        val l = load("bm")
+        items.forEach { n -> if (n.url.isNotBlank() && l.none { it.url == n.url }) l.add(n) }
+        save("bm", l.take(500))
+    }
+
+    /** website data from a restored backup, applied the next time the x-search page is open */
+    var pendingWeb: String?
+        get() = sp.getString("pending_web", null)
+        set(v) { if (v == null) sp.edit().remove("pending_web").apply() else sp.edit().putString("pending_web", v).apply() }
+
     fun removeBookmark(url: String) {
         val l = load("bm")
         l.removeAll { it.url == url }
@@ -103,6 +115,18 @@ class BrowserStore(ctx: Context) {
     var autoBurn: Boolean
         get() = sp.getBoolean("autoburn", false)
         set(v) { sp.edit().putBoolean("autoburn", v).apply() }
+
+    /** settings made in the app that belong to the website (name, engine, SafeSearch ...); pushed into the site on every load */
+    fun webPrefs(): JSONObject = try { JSONObject(sp.getString("webprefs", "{}")) } catch (_: Exception) { JSONObject() }
+    fun putWebPref(k: String, v: Any?) {
+        val o = webPrefs()
+        o.put(k, v ?: JSONObject.NULL)
+        sp.edit().putString("webprefs", o.toString()).apply()
+    }
+    fun clearWebPrefs() = sp.edit().remove("webprefs").apply()
+    var zoom: Int
+        get() = sp.getInt("zoom", 100)
+        set(v) { sp.edit().putInt("zoom", v).apply() }
 
     var adblock: Boolean
         get() = sp.getBoolean("adblock", true)

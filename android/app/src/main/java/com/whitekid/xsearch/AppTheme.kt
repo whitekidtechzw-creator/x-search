@@ -36,20 +36,20 @@ object AppTheme {
     }
 }
 
-/** the colours, Google style: white and grey in light mode, charcoal in dark mode */
+/** the app colours (Aurora): soft lavender in light mode, deep midnight in dark mode */
 class Pal(ctx: Context) {
     val dark: Boolean = AppTheme.dark(ctx)
     private fun c(s: String) = Color.parseColor(s)
-    val bar: Int = c(if (dark) "#202124" else "#FFFFFF")      // top bars, status bar
-    val page: Int = c(if (dark) "#121316" else "#F1F3F8")     // behind cards
-    val card: Int = c(if (dark) "#292A2D" else "#FFFFFF")     // cards and sheets
-    val card2: Int = c(if (dark) "#303134" else "#F1F3F4")    // strips and find bar
-    val tx: Int = c(if (dark) "#E8EAED" else "#202124")
-    val sub: Int = c(if (dark) "#9AA0A6" else "#5F6368")
-    val div: Int = c(if (dark) "#3C4043" else "#E0E0E0")
-    val track: Int = c(if (dark) "#3C4043" else "#DADCE0")    // progress track, grey buttons
-    val acc: Int = c("#1A73E8")
-    val accTx: Int = c(if (dark) "#8AB4F8" else "#1A73E8")    // blue text links
+    val bar: Int = c(if (dark) "#0E0F1C" else "#FFFFFF")      // top bars, status bar
+    val page: Int = c(if (dark) "#07080F" else "#F1F0FB")     // behind cards
+    val card: Int = c(if (dark) "#12131F" else "#FFFFFF")     // cards and sheets
+    val card2: Int = c(if (dark) "#171929" else "#EBE9F8")    // strips and find bar
+    val tx: Int = c(if (dark) "#ECEBFF" else "#15142B")
+    val sub: Int = c(if (dark) "#9D9CC0" else "#6A6987")
+    val div: Int = c(if (dark) "#262843" else "#E2E0F2")
+    val track: Int = c(if (dark) "#262843" else "#D9D6EE")    // progress track, grey buttons
+    val acc: Int = c("#6246EA")
+    val accTx: Int = c(if (dark) "#A99BFF" else "#4F35D8")    // blue text links
     val ok: Int = c(if (dark) "#34A853" else "#188038")
     val bad: Int = c(if (dark) "#F28B82" else "#D93025")
 }

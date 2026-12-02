@@ -94,7 +94,7 @@ function parseTable(d) {
     const ch = d && (d.children && d.children[0]) || d;
     const ents = (ch && ch.standings && ch.standings.entries) || [];
     return ents.map(e => ({ id: String((e.team && e.team.id) || ''), name: (e.team && (e.team.displayName || e.team.name)) || '', logo: logoOf(e.team),
-        rank: stat(e, 'rank'), p: stat(e, 'gamesPlayed'), w: stat(e, 'wins'), d: stat(e, 'ties'), l: stat(e, 'losses'), gd: stat(e, 'pointDifferential'), pts: stat(e, 'points') }))
+        rank: stat(e, 'rank'), gf: stat(e, 'pointsFor'), ga: stat(e, 'pointsAgainst'), p: stat(e, 'gamesPlayed'), w: stat(e, 'wins'), d: stat(e, 'ties'), l: stat(e, 'losses'), gd: stat(e, 'pointDifferential'), pts: stat(e, 'points') }))
         .filter(r => r.name).sort((a, b) => (a.rank || 99) - (b.rank || 99));
 }
 function parseSquad(d) {
@@ -152,4 +152,35 @@ async function teamRoute(req, res) {
     } catch (e) { res.status(502).json({ error: 'sports_unavailable' }); }
 }
 
-module.exports = { teamRoute, find, parseEvent, parseDetail, parseTable, parseSquad, clean };
+
+// ---- league tables: "laliga table", "premier league standings" ... ----
+const LEAGUE_ALIASES = [
+    [/^(la liga|laliga|spanish league|spain league)$/, 'esp.1', 'LaLiga'],
+    [/^(premier league|epl|english premier league|english league|bpl|prem)$/, 'eng.1', 'Premier League'],
+    [/^(serie a|italian league|italy league)$/, 'ita.1', 'Serie A'],
+    [/^(bundesliga|german league)$/, 'ger.1', 'Bundesliga'],
+    [/^(ligue 1|ligue1|french league)$/, 'fra.1', 'Ligue 1'],
+    [/^(mls|major league soccer)$/, 'usa.1', 'MLS'],
+    [/^(eredivisie|dutch league)$/, 'ned.1', 'Eredivisie'],
+    [/^(primeira liga|portuguese league|liga portugal)$/, 'por.1', 'Primeira Liga'],
+    [/^(psl|premiership|betway premiership|dstv premiership|south african league)$/, 'rsa.1', 'Betway Premiership'],
+    [/^(brasileirao|brazilian league)$/, 'bra.1', 'Brasileirão']
+];
+const lcache = new Map();
+async function leagueRoute(req, res) {
+    const q = norm(req.query.q || '').replace(/\b(league table|table|standings|log|position|positions|ranking|rankings|points|current|latest|season)\b/g, ' ').replace(/\s+/g, ' ').trim();
+    const hit = LEAGUE_ALIASES.find(a => a[0].test(q));
+    if (!hit) return res.json({ league: null });
+    const [, code, name] = hit;
+    try {
+        const c = lcache.get(code);
+        if (c && Date.now() - c.at < 300000) return res.json(c.v);
+        const d = await j(`${BASE}/v2/sports/soccer/${code}/standings`);
+        const table = parseTable(d);
+        const v = { league: name, table };
+        if (table.length) { lcache.set(code, { at: Date.now(), v }); }
+        res.json(v);
+    } catch (e) { res.status(502).json({ error: 'sports_unavailable' }); }
+}
+
+module.exports = { leagueRoute, teamRoute, find, parseEvent, parseDetail, parseTable, parseSquad, clean };

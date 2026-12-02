@@ -7,6 +7,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0b0d12">
+<script>try{var __t=JSON.parse(localStorage.getItem('theme')||'null'),__e=document.documentElement;if(__t)__e.setAttribute('data-theme',__t);else if(window.XSApp&&XSApp.effectiveTheme)__e.setAttribute('data-theme',XSApp.effectiveTheme())}catch(e){}</script>
 <style>
 :root{--bg:#fff;--bg2:#f1f3f4;--fld:#fff;--tx:#202124;--mut:#5f6368;--bd:#dadce0;--ln:#1a0dab;--ac:#1a73e8;--ac2:#1a73e8;--ok:#188038;--wa:#f9ab00;--glass:rgba(255,255,255,.96);--sh:0 1px 6px rgba(32,33,36,.28)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#202124;--bg2:#303134;--fld:#303134;--tx:#e8eaed;--mut:#9aa0a6;--bd:#3c4043;--ln:#8ab4f8;--ac:#8ab4f8;--ac2:#8ab4f8;--ok:#81c995;--wa:#fdd663;--glass:rgba(32,33,36,.96);--sh:0 1px 6px rgba(0,0,0,.6)}}
@@ -441,6 +442,53 @@ html.app #hmb,html.app #top .hd,html.app #top .util{display:none!important}
 html.app body:not(.r) #top{display:none!important}
 html.app body.r #top{padding-top:0!important}
 html.app .home-x{padding-top:10px}
+
+/* ===== V2.31: x-search Aurora look (our own palette, not Google's) ===== */
+:root{--bg:#f4f3fc;--bg2:#ebe9f8;--fld:#fff;--tx:#15142b;--mut:#6a6987;--bd:#e2e0f2;--ln:#4f35d8;--ac:#6246ea;--ac2:#14b8d4;--ok:#12a37a;--wa:#f5a524;--glass:rgba(255,255,255,.88);--sh:0 6px 22px rgba(70,50,170,.12);--pg:#f1f0fb;--cd:#fff;--hl:rgba(98,70,234,.15)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0a0b14;--bg2:#171929;--fld:#171929;--tx:#ecebff;--mut:#9d9cc0;--bd:#262843;--ln:#a99bff;--ac:#8f7bff;--ac2:#3bd3ea;--ok:#4fe0b0;--wa:#ffc861;--glass:rgba(14,15,28,.9);--sh:0 6px 22px rgba(0,0,0,.5);--pg:#07080f;--cd:#12131f;--hl:rgba(143,123,255,.26)}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0a0b14;--bg2:#171929;--fld:#171929;--tx:#ecebff;--mut:#9d9cc0;--bd:#262843;--ln:#a99bff;--ac:#8f7bff;--ac2:#3bd3ea;--ok:#4fe0b0;--wa:#ffc861;--glass:rgba(14,15,28,.9);--sh:0 6px 22px rgba(0,0,0,.5);--pg:#07080f;--cd:#12131f;--hl:rgba(143,123,255,.26)}
+body{font-family:ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+.brand{background:linear-gradient(120deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand i{background:none;-webkit-text-fill-color:transparent;color:transparent}
+body.r .res,body.r .pn{border-radius:20px!important;margin:0 12px 12px!important;border:1px solid var(--bd)!important;box-shadow:var(--sh);background:var(--cd)}
+body.r .res{padding:16px 18px}
+body.r .res .ti{color:var(--ln);font-weight:650;font-size:18px;line-height:1.3}
+body.r .res .sn{font-weight:600;color:var(--tx)}
+body.r .res .u img{border-radius:10px;box-shadow:0 0 0 1px var(--bd)}
+body.r #tabs{gap:6px!important;padding:6px 10px 8px!important}
+.tab,.tab.on{border:0!important}
+.tab{border-radius:999px;padding:7px 14px!important;color:var(--mut)}
+.tab.on{background:linear-gradient(120deg,var(--ac),var(--ac2));color:#fff!important}
+.tools button{border-radius:999px}
+.fld{border-radius:999px}
+.pn h2{border-bottom:0}
+/* AI overview */
+.aov{background:linear-gradient(var(--cd),var(--cd)) padding-box,linear-gradient(135deg,var(--ac),var(--ac2)) border-box!important;border:1.5px solid transparent!important;border-radius:22px!important}
+.aov .aoh{display:flex;align-items:center;gap:8px;padding:16px 18px 2px;font-weight:700;font-size:15px}
+.aov .aoh svg{width:19px;height:19px;color:var(--ac)}
+.aov .aoh small{margin-left:auto;font-weight:500;color:var(--mut);font-size:12px}
+.aov .xb{padding:8px 18px 6px;font-size:17px;line-height:1.65}
+.aov mark.hl{background:var(--hl);color:inherit;border-radius:6px;padding:1px 4px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.aov .xb div[style*="font-weight:600"]{font-size:1.28em!important;margin:16px 0 6px!important}
+.aov .src{padding:8px 0 4px;font-size:16px;line-height:1.7}
+.aov .src a{color:var(--ln);text-decoration:underline}
+.aov .lnk{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--bg2);margin-left:8px;cursor:pointer;border:0;font-size:13px;vertical-align:middle}
+.aov .srcl{border:1px solid var(--bd);border-radius:16px;margin:8px 0;overflow:hidden}
+.aov .srow{display:flex;gap:12px;align-items:center;padding:10px 12px;color:var(--tx);border-top:1px solid var(--bd)}.aov .srow:first-child{border-top:0}
+.aov .srow small{display:block;color:var(--mut)}.aov .srow img{width:26px;height:26px;border-radius:8px}
+.aov .tbl{width:100%;font-size:14px}
+.more{display:block;width:calc(100% - 36px);margin:10px 18px 16px;padding:13px;border-radius:999px;border:1.5px solid var(--ac);background:transparent;color:var(--tx);font:inherit;font-weight:600;cursor:pointer}
+.sk2{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--bg2),var(--bd),var(--bg2));background-size:200% 100%;animation:shim 1.2s linear infinite;margin:12px 0}
+@keyframes shim{to{background-position:-200% 0}}
+/* league table */
+.lgc .lgh{display:flex;align-items:baseline;gap:10px;padding:16px 18px 8px}.lgc .lgh b{font-size:22px}.lgc .lgh span{color:var(--mut);font-size:13px}
+.lgc .tbl{width:100%;min-width:430px;font-size:14px}.lgc .lgn{display:flex;align-items:center;gap:8px;white-space:nowrap}.lgc .lgl{width:22px;height:22px;object-fit:contain}
+
+/* settings & dialogs: same Aurora cards */
+dialog{border-radius:26px;border:1px solid var(--bd);background:var(--cd);color:var(--tx);box-shadow:var(--sh)}
+dialog::backdrop{background:rgba(8,8,20,.55);backdrop-filter:blur(3px)}
+dialog .row2{padding:10px 0;border-bottom:1px solid var(--bd)}
+dialog select,dialog input[type=text]{border-radius:14px;border:1px solid var(--bd);background:var(--bg2);color:var(--tx);padding:9px 12px}
 </style>
 </head>
 <body>
@@ -724,6 +772,7 @@ function launch(t,cat){
 /* ---------- result renderers ---------- */
 function webItem(x){
  if(!https(x.url))return null;
+ if(st.srcs){st.srcs.push({title:x.title,desc:x.desc,url:x.url,host:(x.host||host0(x.url)||'').replace(/^www\./,'')});if(st.srcs.length>=4&&st._srcRes){st._srcRes();st._srcRes=null}}
  const e=h('div','res'),b=h('div','body'),u=h('div','u');
  const hn=(x.host||host0(x.url)||'').replace(/^www\./,'');
  u.appendChild(logoImg(x.host||host0(x.url),'',64));
@@ -826,11 +875,13 @@ function relatedBox(t,box,tok){
   w.appendChild(h('div','sec','People also search for'));w.appendChild(g);box.appendChild(w)}).catch(()=>{})}
 
 function render(){
- const t=st.q,cat=st.cat,tok=++st.tok;fclear();out.innerHTML='';
+ const t=st.q,cat=st.cat,tok=++st.tok;fclear();out.innerHTML='';st.srcs=null;st._srcRes=null;
  if(cat==='all'){
+  st.srcs=[];st.srcP=new Promise(r=>{st._srcRes=r});
   const smm=t.match(SUMRE);if(smm){const sb=h('div');out.appendChild(sb);summaryCard(smm[1],sb,tok);return}
   const cm=t.match(/^(?:council|ai council|ask the council)[:\s]+(.{4,300})$/i);if(cm){if(!aiOn()){out.appendChild(h('div','note','Online AI is off (Settings).'));return}const cb=h('div');out.appendChild(cb);councilCard(cm[1].trim(),cb,tok);return}
   const a=xaiCard(t)||answer(t)||timerCard(t);if(a)out.appendChild(a);else{const ex=h('div');out.appendChild(ex);extraAnswers(t,ex,tok)}
+  const lgb=h('div');out.appendChild(lgb);if(!a)leagueCard(t,lgb,tok).catch(()=>{});
   const tmb=h('div');out.appendChild(tmb);if(!a)teamCard(t,tmb,tok);
   const kb=h('div');out.appendChild(kb);if(!a)knowledge(t,kb,tok).catch(()=>{});
   const ab=h('div');out.appendChild(ab);if(!a)aiCard(t,ab);
@@ -951,7 +1002,7 @@ function bmHist(i){modal(i?'History':'Bookmarks',b=>{
 function settings(){modal('Settings',b=>{
  const nm=h('div','row2');nm.appendChild(h('label',null,'Your name'));const ni=h('input');ni.type='text';ni.value=store.get('name','');ni.placeholder='Guest';ni.oninput=()=>store.set('name',ni.value.trim());nm.appendChild(ni);b.appendChild(nm);
  const th=h('div','row2');th.appendChild(h('label',null,'Theme'));const ts=h('select');[['','Auto'],['light','Light'],['dark','Dark']].forEach(o=>{const op=h('option',null,o[1]);op.value=o[0];ts.appendChild(op)});ts.value=store.get('theme','')||'';
- ts.onchange=()=>{store.set('theme',ts.value||null);if(ts.value)document.documentElement.setAttribute('data-theme',ts.value);else document.documentElement.removeAttribute('data-theme')};th.appendChild(ts);b.appendChild(th);
+ ts.onchange=()=>{store.set('theme',ts.value||null);if(ts.value)document.documentElement.setAttribute('data-theme',ts.value);else{document.documentElement.removeAttribute('data-theme');window.sysTheme&&sysTheme()}};th.appendChild(ts);b.appendChild(th);
  const en=h('div','row2');en.appendChild(h('label',null,'Fallback engine (if live results are off)'));const es=h('select');Object.keys(ENG).forEach(k=>{const op=h('option',null,ENG[k].n);op.value=k;es.appendChild(op)});es.value=eng();es.onchange=()=>store.set('eng',es.value);en.appendChild(es);b.appendChild(en);
  v27Settings(b);const bt=h('div');bt.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin-top:14px';
  [['Permissions',()=>{gd.close();openPerm()}],['Clear history',()=>{store.set('hist',[]);rec();toast('History cleared')}],['Clear bookmarks',()=>{store.set('bm',[]);bmBtn();toast('Bookmarks cleared')}],['Reset shortcuts',()=>{store.set('tiles',null);tiles();toast('Shortcuts reset')}],['Online AI: '+(aiOn()?'on':'off'),()=>{store.set('aion',!aiOn());toast('Online AI '+(aiOn()?'on':'off'));gd.close()}],['AI answer in results: '+(AIOVOn()?'on':'off'),()=>{store.set('aiov',!AIOVOn());toast('AI answer in results '+(AIOVOn()?'on':'off'));gd.close()}],['About x-search',()=>{gd.close();modal('About x-search',b=>{const t=h('div');t.style.cssText='font-size:18px;font-weight:600;padding:4px 0';t.textContent='x-search';b.appendChild(t);const d=h('div');d.style.padding='4px 0 10px';d.textContent='Developed by Whitekid Techzw x Sancho Tech';b.appendChild(d);b.appendChild(h('div','sub','Search, AI Mode, team cards, image creator, app installs, tabs and more. No ads, no tracking.'))})}],['Site rules ('+(RU().block.length+RU().boost.length)+')',()=>{gd.close();rulesModal()}],['Daily wallpaper: '+(store.get('wall',false)===true?'on':'off'),()=>{store.set('wall',store.get('wall',false)!==true);applyWallpaper();toast('Daily wallpaper '+(store.get('wall',false)===true?'on':'off'));gd.close()}],['Trending on home: '+(store.get('trend',true)===false?'off':'on'),()=>{store.set('trend',store.get('trend',true)===false);toast('Trending '+(store.get('trend',true)===false?'off':'on')+' (applies next visit)');gd.close()}],['Backup & restore',()=>{gd.close();backupModal()}]].forEach(x=>{const c=h('button','btn',x[0]);c.onclick=x[1];bt.appendChild(c)});b.appendChild(bt)})}
@@ -1335,18 +1386,53 @@ function aiBody(text,box){box.innerHTML='';String(text).split(/```/).forEach((pa
  if(i%2){const code=part.replace(/^[a-z0-9+#.-]*\n/i,'').replace(/\n$/,''),pre=h('pre');pre.textContent=code;pre.style.cssText='overflow:auto;padding:10px;border-radius:10px;background:var(--bg2);font-size:13px;margin:8px 0;white-space:pre';box.appendChild(pre)}
  else if(part.trim())mdBlock(part,box)})}
 /* on the search page: a button (never automatic) for question-like searches */
+const LC=new Map();
+async function leagueCard(t,box,tok){
+ if(t.length<4||t.length>40||!/(la\s?liga|premier league|epl|serie a|bundesliga|ligue ?1|mls|eredivisie|primeira|psl|premiership|brasileirao|league|standings|table)/i.test(t))return;
+ const key=t.toLowerCase();let j=LC.get(key);
+ if(j===undefined){try{const r=await fetch('/api/league?q='+encodeURIComponent(t));j=r.ok?await r.json():null}catch(e){j=null}LC.set(key,j)}
+ if(!j||!j.league||!j.table||!j.table.length||tok!==st.tok)return;
+ const d=h('div','pn lgc'),hd=h('div','lgh');hd.appendChild(h('b',null,j.league));hd.appendChild(h('span',null,'Standings'));d.appendChild(hd);
+ const wrap=h('div');wrap.style.cssText='overflow-x:auto;padding:0 12px';const tb=h('table','tbl');
+ const cols=[['#','rank'],['Club','name'],['MP','p'],['W','w'],['D','d'],['L','l'],['Pts','pts'],['GF','gf'],['GA','ga'],['GD','gd']];
+ const tr0=h('tr');cols.forEach(c=>{const th=h('th',c[1]==='name'?'t':null,c[0]);tr0.appendChild(th)});tb.appendChild(tr0);
+ const rows=[];j.table.forEach((r,i)=>{const tr=h('tr');cols.forEach(c=>{const td=h('td',c[1]==='name'?'t':null);
+  if(c[1]==='name'){const w=h('div','lgn');if(r.logo&&https(r.logo))w.appendChild(imgEl(r.logo,'lgl'));w.appendChild(h('span',null,r.name));td.appendChild(w)}
+  else{let v=r[c[1]];if(c[1]==='rank')v=v||(i+1);if(c[1]==='gd'&&v!=null&&Number(v)>0)v='+'+v;td.textContent=v==null?'':String(v);if(c[1]==='pts')td.style.fontWeight='700'}
+  tr.appendChild(td)});tb.appendChild(tr);rows.push(tr)});
+ wrap.appendChild(tb);d.appendChild(wrap);
+ if(rows.length>6){const hide=rows.slice(5);hide.forEach(r=>r.style.display='none');let open=false;const bt=h('button','more','More standings \u2304');
+  bt.onclick=()=>{open=!open;hide.forEach(r=>r.style.display=open?'':'none');bt.textContent=open?'Fewer standings \u2303':'More standings \u2304'};d.appendChild(bt)}
+ box.appendChild(d)}
 const AIQ=/^(how|why|what|who|whom|when|where|which|can|could|should|would|is|are|do|does|did|explain|compare|difference|tell me|write|summari[sz]e|solve|recipe|ideas?|tips?|steps?|meaning|define)\b/i;
 const AIOVOn=()=>store.get('aiov',true)!==false;
+const SPARK='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 6.3L20.5 10l-6.3 1.7L12 18l-2.2-6.3L3.5 10l6.3-1.7z"/><path d="M19 15l.9 2.1 2.1.9-2.1.9L19 21l-.9-2.1-2.1-.9 2.1-.9z"/></svg>';
+/* the question we really send: overview style, grounded on the live search results */
+function ovPrompt(t){const s=(st.srcs||[]).slice(0,4).map((x,i)=>(i+1)+') '+txt(x.title).slice(0,70)+' - '+txt(x.desc).slice(0,140)+' ('+x.host+')').join('\n');
+ return 'Answer like a search-engine overview. First 2-3 short sentences with the key facts in **bold**. If the topic has comparable items (standings, prices, specs, steps, schedules) add a line starting with ### then ONE markdown table of at most 10 rows. No intro, no sources list, no links.'+(s?' Use these live search results for current facts:\n'+s:'')+'\nQuestion: '+t}
+/* bold becomes a soft highlight, long tables collapse behind "Show more" */
+function ovPolish(body){body.querySelectorAll('b').forEach(x=>{if(x.closest('table'))return;x.replaceWith(h('mark','hl',x.textContent))});
+ body.querySelectorAll('table').forEach(tb=>{const rows=[...tb.rows];if(rows.length<=7)return;const hide=rows.slice(6);hide.forEach(r=>r.style.display='none');
+  const bt=h('button','more','Show more \u2304');let open=false;bt.onclick=()=>{open=!open;hide.forEach(r=>r.style.display=open?'':'none');bt.textContent=open?'Show less \u2303':'Show more \u2304'};
+  const w=tb.closest('div');w.after(bt)})}
+/* "You can also check A, B and C." plus a link chip that opens the full source list */
+function ovSources(b){const hs=[],seen={};(st.srcs||[]).forEach(x=>{if(x.host&&!seen[x.host]&&hs.length<3){seen[x.host]=1;hs.push(x)}});if(!hs.length)return;
+ const sl=h('div','src');sl.appendChild(document.createTextNode('You can also check '));
+ hs.forEach((x,i)=>{sl.appendChild(A(x.url,x.host));sl.appendChild(document.createTextNode(i===hs.length-1?'.':(i===hs.length-2?' and ':', ')))});
+ const lk=h('button','lnk','\ud83d\udd17');lk.setAttribute('aria-label','Sources');let panel=null;
+ lk.onclick=()=>{if(panel){panel.remove();panel=null;return}panel=h('div','srcl');(st.srcs||[]).slice(0,6).forEach(x=>{const a=A(x.url,'');a.className='srow';a.appendChild(logoImg(x.host,'',32));const m=h('div');m.appendChild(h('b',null,txt(x.title).slice(0,80)));m.appendChild(h('small',null,x.host));a.appendChild(m);panel.appendChild(a)});sl.after(panel)};
+ sl.appendChild(lk);b.appendChild(sl)}
 function aiCard(t,box){if(!aiOn()||isUrl(t)||APP_INTENT.test(t)||t.length<3||t.length>300)return;
- const d=h('div','pn'),hd=h('h2',null,'\u2728 AI Mode ');hd.appendChild(h('small',null,'answer right here'));d.appendChild(hd);
+ const d=h('div','pn aov'),hd=h('div','aoh');hd.innerHTML=SPARK;hd.appendChild(h('span',null,'x-AI Overview'));hd.appendChild(h('small',null,'answer right here'));d.appendChild(hd);
  const b=h('div','xb');d.appendChild(b);box.appendChild(d);
  const tok0=st.tok,wordy=t.split(/\s+/).length>=2||/\?\s*$/.test(t)||AIQ.test(t);
  const idle=()=>{b.innerHTML='';const bt=h('button','btn','\u2728 Ask AI about \u201c'+t.slice(0,40)+'\u201d');bt.onclick=()=>show('ai');b.appendChild(bt)};
- const show=async cmd=>{b.innerHTML='';b.appendChild(h('div','sub','Thinking\u2026'));
-  const r=await aiAsk(cmd,t);if(tok0!==st.tok)return;b.innerHTML='';
+ const show=async cmd=>{b.innerHTML='';[92,100,64].forEach(w=>{const k=h('div','sk2');k.style.width=w+'%';b.appendChild(k)});
+  await Promise.race([st.srcP||0,new Promise(z=>setTimeout(z,3500))]);if(tok0!==st.tok)return;
+  const r=await aiAsk(cmd,ovPrompt(t));if(tok0!==st.tok)return;b.innerHTML='';
   if(r.error){b.appendChild(h('div',null,r.error));const rb=h('button','btn','Try again');rb.onclick=()=>show(cmd);b.appendChild(rb);return}
   AIM.seed=t;AIM.log=[{who:'u',t},{who:'a',t:r.text}];
-  const body=h('div');aiBody(r.text,body);b.appendChild(body);
+  const body=h('div');aiBody(r.text,body);ovPolish(body);b.appendChild(body);ovSources(b);
   const f=h('div','sub','via '+r.engine+' \u00b7 AI can make mistakes');f.style.padding='8px 0 0';b.appendChild(f);
   const row=h('div','xr');row.style.cssText='flex-wrap:wrap;margin-top:8px';
   const cp=h('button','btn','Copy');cp.onclick=async()=>{try{await navigator.clipboard.writeText(r.text);toast('Copied')}catch(e){toast('Select the text to copy')}};row.appendChild(cp);
@@ -1411,6 +1497,14 @@ function backupModal(){modal('Backup & restore',b=>{
  const t2=h('textarea','bk');t2.placeholder='Paste backup here';b.appendChild(t2);
  const r=h('button','btn','Restore');r.style.marginTop='8px';r.onclick=()=>{let d;try{d=JSON.parse(t2.value)}catch(e){toast('That isn\u2019t a valid backup');return}
   if(!d||typeof d!=='object'){toast('That isn\u2019t a valid backup');return}let n=0;BK.forEach(k=>{if(k in d){store.set(k,d[k]);n++}});rec();tiles();bmBtn();toast('Restored '+n+' items');gd.close()};b.appendChild(r)})}
+
+/* used by the app's Google Drive / clipboard backup (same data as "Backup & restore") */
+const BK2=BK.concat(['safe','saver','trend','aion','aiov','feedr']);
+window.xsExport=function(){const o={};BK2.forEach(k=>{const v=store.get(k,null);if(v!==null)o[k]=v});return JSON.stringify(o)};
+window.xsImport=function(json){let d;try{d=typeof json==='string'?JSON.parse(json):json}catch(e){return 0}
+ if(!d||typeof d!=='object')return 0;let n=0;BK2.forEach(k=>{if(k in d){store.set(k,d[k]);n++}});
+ try{rec();tiles();bmBtn();applySaver();const th=store.get('theme',null);if(th)document.documentElement.setAttribute('data-theme',th);else{document.documentElement.removeAttribute('data-theme');window.sysTheme&&sysTheme()}}catch(e){}
+ return n};
 
 
 /* ---------- Google-style cards: knowledge panel, translate, graph, map, more tools ---------- */
@@ -2002,7 +2096,8 @@ function v27Settings(b){[['safe','SafeSearch (hide explicit results)'],['saver',
  const r=h('div','row2');r.appendChild(h('label',null,l));const c=h('input');c.type='checkbox';c.checked=!!store.get(k,false);
  c.onchange=()=>{store.set(k,c.checked);if(k==='saver')applySaver();else AC.clear();toast(l.split(' (')[0]+(c.checked?' is on':' is off'))};r.appendChild(c);b.appendChild(r)})}
 
-function syncTheme(){try{if(window.XSApp&&window.XSApp.setTheme)window.XSApp.setTheme(document.documentElement.getAttribute('data-theme')||'')}catch(e){}}
+function syncTheme(){try{if(window.XSApp&&window.XSApp.setTheme)window.XSApp.setTheme(store.get('theme',null)||'')}catch(e){}}
+window.sysTheme=function(){try{if(store.get('theme',null))return;if(window.XSApp&&XSApp.effectiveTheme)document.documentElement.setAttribute('data-theme',XSApp.effectiveTheme())}catch(e){}};
 new MutationObserver(syncTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});syncTheme();
 </script>
 </body>

@@ -166,3 +166,21 @@ App menu: **Focus mode** blocks distracting sites (social, video) for 25 min to 
 2. Test: open the bar, type, tap a suggestion, tap history, CLEAR, mic, back arrow, Light / Dark / Auto in Settings.
 3. Redeploy `server.js` and `freesearch.js` on Render and open the site once so the server is awake.
 4. Keep `xsearch-release.jks` private. If your GitHub repo is public, move the keystore and its passwords into GitHub Secrets, because anyone with the key can sign apps as you.
+
+## New in V2.31: Aurora look, x-AI Overview, league tables, dark mode
+- **Dark mode fixed at the root:** some phone WebViews never report "dark", so the page stayed light. The app now tells the page the real theme (`XSApp.effectiveTheme()`) before it paints, and again when the phone switches while the app is open. Auto still follows the phone; Light/Dark in Settings still win.
+- **New look (Aurora):** violet-to-aqua accent, soft lavender pages, rounded cards, pill tabs. The Android bars use the same colours.
+- **x-AI Overview:** the AI answer is now an overview card: short summary with the key facts highlighted, a table that folds behind "Show more", and "You can also check A, B and C" source links with a link chip that lists all sources. The AI is given the live search results first, so answers are current.
+- **League tables:** "laliga table", "premier league standings", "psl log", "serie a", "bundesliga", "ligue 1", "mls" and more show a standings card (needs the new `/api/league` route in `server.js` and `sports.js`, so redeploy on Render).
+
+## New in V2.32: Huawei-style menu, Settings and Permissions
+- **Menu** now has exactly: back / forward / home / info / refresh, Add to..., Add to home screen, Find in page, Translate, Share, Bookmarks & history, Downloads, Toolbox >, Private mode, Night mode, Desktop site, Settings, Exit and the Whitekid Tech row. Everything else that used to be in the menu lives inside **Toolbox** (new tab, x-AI, summarize, reader view, read aloud, QR, copy link, print, save offline, focus mode, burn session ...).
+- **Settings** is a full page with BASICS / ADVANCED / OTHER cards: name, search engine, appearance (Auto/Light/Dark), text size, page settings, notifications, SafeSearch, ad blocking, downloads, permissions, site settings, privacy, clear browsing data, online AI, AI Overview, restore defaults, about.
+- **Permissions** page: one card per permission (location, microphone, notifications, install apps) with Allow / Allowed and a link to Android settings. It refreshes when you come back from Android settings.
+- Settings that belong to the website are saved in the app and pushed into the site on every load, so they always stick.
+
+## New in V2.33: optional Google sign-in + Drive backup (no Supabase)
+- Settings > Account: **Sign in with Google**, **Back up now**, **Restore from Google Drive**, **Sign out**, **Delete my cloud data**.
+- Guests can still use **Copy backup** / **Restore from clipboard** (no account, works on phones without Google Play services).
+- Backup = notes, tasks, bookmarks, history, shortcuts, name, theme, engine, AI/home switches, plus the app's bookmarks, searches and privacy switches.
+- Needs the one-time Google Cloud setup in `docs/GOOGLE-SIGNIN.md`. Until a client ID is pasted into strings.xml the feature stays off.

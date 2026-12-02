@@ -145,6 +145,7 @@ async function braveSearch(type, q, offset, lat, lon, tf, safe) {
 
 const sports = require('./sports'), extras = require('./extras');
 app.get('/api/team', sports.teamRoute);
+app.get('/api/league', sports.leagueRoute);
 app.get('/api/apps', extras.appsRoute);
 app.get('/api/wallpaper', extras.wallpaperRoute);
 const free = require('./freesearch');
