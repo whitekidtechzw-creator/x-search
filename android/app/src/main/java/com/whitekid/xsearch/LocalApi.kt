@@ -385,9 +385,10 @@ object LocalApi {
     private fun apps(uri: Uri): WebResourceResponse {
         val q = (uri.getQueryParameter("q") ?: "").trim().take(60)
         if (q.length < 2) return json(200, JSONObject().put("apps", JSONArray()))
-        val key = "a|" + q.lowercase()
+        val n = (uri.getQueryParameter("n") ?: "").toIntOrNull()?.coerceIn(1, 30) ?: 6
+        val key = "a|" + n + "|" + q.lowercase()
         cached(key, 3600_000L)?.let { return jsonRaw(200, it) }
-        val body = get("https://ws75.aptoide.com/api/7/apps/search/query=" + enc(q) + "/limit=8", 9000)
+        val body = get("https://ws75.aptoide.com/api/7/apps/search/query=" + enc(q) + "/limit=" + (n + 4), 9000)
             ?: return json(502, JSONObject().put("error", "apps_unavailable"))
         val list = JSONObject(body).optJSONObject("datalist")?.optJSONArray("list") ?: JSONArray()
         val apps = JSONArray()
@@ -395,7 +396,7 @@ object LocalApi {
             val a = list.getJSONObject(i); val f = a.optJSONObject("file") ?: JSONObject()
             val rank = (f.optJSONObject("malware")?.optString("rank") ?: "UNKNOWN").uppercase()
             val url = https(f.optString("path").ifEmpty { f.optString("path_alt") })
-            if (a.optString("name").isEmpty() || url.isEmpty() || rank == "CRITICAL" || apps.length() >= 6) continue
+            if (a.optString("name").isEmpty() || url.isEmpty() || rank == "CRITICAL" || apps.length() >= n) continue
             apps.put(JSONObject().put("name", a.optString("name")).put("pkg", a.optString("package")).put("icon", https(a.optString("icon")))
                 .put("size", a.optLong("size", f.optLong("filesize", 0))).put("ver", f.optString("vername")).put("updated", a.optString("updated"))
                 .put("downloads", a.optJSONObject("stats")?.optLong("downloads", 0L) ?: 0L)

@@ -16,8 +16,8 @@ android {
         applicationId = "com.whitekid.xsearch"
         minSdk = 26
         targetSdk = 34
-        versionCode = 21
-        versionName = "2.35"
+        versionCode = 22
+        versionName = "2.36"
         buildConfigField("String", "SITE_URL", "\"$siteUrl\"")
         manifestPlaceholders["siteHost"] = URI(siteUrl).host
     }

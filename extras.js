@@ -17,18 +17,19 @@ const https = u => (typeof u === 'string' ? u.replace(/^http:\/\//i, 'https://')
 async function appsRoute(req, res) {
     const q = String(req.query.q || '').trim().slice(0, 60);
     if (q.length < 2) return res.json({ apps: [] });
-    const hit = cached('apps|' + q.toLowerCase(), 3600000);
+    const n = Math.max(1, Math.min(30, parseInt(req.query.n, 10) || 6));
+    const hit = cached('apps|' + n + '|' + q.toLowerCase(), 3600000);
     if (hit) return res.json(hit);
     try {
-        const d = await j('https://ws75.aptoide.com/api/7/apps/search/query=' + encodeURIComponent(q) + '/limit=8');
+        const d = await j('https://ws75.aptoide.com/api/7/apps/search/query=' + encodeURIComponent(q) + '/limit=' + (n + 4));
         const list = (d && d.datalist && d.datalist.list) || [];
         const apps = list.map(a => {
             const f = a.file || {};
             return { name: a.name || '', pkg: a.package || '', icon: https(a.icon), size: a.size || f.filesize || 0, ver: f.vername || '', updated: a.updated || '',
                 downloads: (a.stats && a.stats.downloads) || 0, rating: (a.stats && a.stats.rating && a.stats.rating.avg) || 0,
                 url: https(f.path || f.path_alt), rank: String((f.malware && f.malware.rank) || 'UNKNOWN').toUpperCase(), store: (a.store && a.store.name) || '' };
-        }).filter(a => a.name && a.url && a.rank !== 'CRITICAL').slice(0, 6);
-        res.json(keep('apps|' + q.toLowerCase(), { apps }));
+        }).filter(a => a.name && a.url && a.rank !== 'CRITICAL').slice(0, n);
+        res.json(keep('apps|' + n + '|' + q.toLowerCase(), { apps }));
     } catch (e) { res.status(502).json({ error: 'apps_unavailable' }); }
 }
 

@@ -39,6 +39,15 @@ Read an answer aloud with the **Read aloud** button (uses the phone's text-to-sp
 Question-style searches show an **AI Overview** card. Settings > **AI Overview (auto)** makes it answer automatically; otherwise it waits for your tap.
 Unlike Google you see which engine answered, can **ask another model** (Gemini, ChatGPT, Claude, DeepSeek, Grok) with one tap to compare, copy, have it read aloud, or continue in chat.
 
+## New in v2.36: looks and works like the phone browser
+- **Home** is the browser's: a 4-column shortcut grid (7 shortcuts + a blue **More**) and a plain news list with a small picture on the right. No second search box; the phone's address bar is the only one. AI Mode, Create images, Add shortcut and News topic moved into **More**.
+- **Results** are flat white blocks separated by grey bands (favicon, site, address, blue title, snippet, three dots). Dark mode follows the phone. Desktop site keeps its own layout.
+- **Apps**: two apps and a **More apps** button on the All tab. The button opens an Apps view (back arrow, **4.5 star and up** and **Editors' Choice** filters, long list). Tap an app for the store page or **Install** inside the app.
+- **People also search for** is a list with a search button on each row.
+- **Full screen** in the app menu hides the status and navigation bars (swipe from the top to peek). Videos still go full screen by themselves.
+- Fixed: the page root also got the `.app` result-row style, which made the home page wider than the screen.
+- `/api/apps` takes `n` (up to 30) in `server.js`/`extras.js` and in `LocalApi.kt`. Redeploy the server for the longer list online.
+
 ## New in v2.35: compact Apps card like the phone browser
 - **Apps card** on the All tab: icon, name, rating and download count (248M), with a **More apps** button that opens the full install panel (Apps tab). Live data from `/api/apps`; falls back to the built-in app list.
 - Web results now sit right under the Apps card instead of below two long install panels.
