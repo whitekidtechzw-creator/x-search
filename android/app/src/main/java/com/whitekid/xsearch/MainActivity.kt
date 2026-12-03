@@ -102,7 +102,7 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
     private lateinit var findCount: TextView
     private lateinit var fullHolder: FrameLayout
     private var customView: View? = null
-    private var immersive = false
+    private var fullScreenOn = false
     private var customCb: WebChromeClient.CustomViewCallback? = null
     private lateinit var bstore: BrowserStore
     private var defaultUa = ""
@@ -448,8 +448,8 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
 
     // ---- full-screen video ----
     /** "Full screen" in the menu: hides the status and navigation bars (swipe from the edge to peek at them). */
-    private fun setImmersive(on: Boolean) {
-        immersive = on
+    private fun setFullScreenMode(on: Boolean) {
+        fullScreenOn = on
         val c = WindowInsetsControllerCompat(window, window.decorView)
         if (on) {
             c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -464,7 +464,7 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
         fullHolder.visibility = View.GONE
         customCb?.onCustomViewHidden()
         customCb = null
-        if (!immersive) WindowInsetsControllerCompat(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
+        if (!fullScreenOn) WindowInsetsControllerCompat(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
     }
 
     // ---- find in page ----
@@ -931,7 +931,7 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
                 MRow(41, "bm", "Bookmarks & history"), MRow(6, "dl", "Downloads$dl"), MRow(42, "tools", "Toolbox", null, true),
                 MRow(23, "priv", "Private mode", priv), MRow(24, "moon", "Night mode", night),
                 MRow(2, "desktop", "Desktop site", t.desktop),
-                MRow(43, "ext", "Full screen", immersive),
+                MRow(43, "ext", "Full screen", fullScreenOn),
                 MRow(17, "gear", "Settings"), MRow(25, "power", "Exit"))
         )
         val card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(8), 0, dp(8)) }
@@ -1723,7 +1723,7 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
                         when (w) { 0 -> showBookmarks(); 1 -> showHistory(); else -> showSaved() }
                     }.show()
                 42 -> showMenu(true)
-                43 -> setImmersive(!immersive)
+                43 -> setFullScreenMode(!fullScreenOn)
                 18 -> web.scrollTo(0, 0)
                 19 -> {
                     while (tabs.size > 1) closeTab(tabs.size - 1)
