@@ -610,6 +610,8 @@ html.bx .rel .g{display:block}
 html.bx .rel a{display:flex;justify-content:space-between;align-items:center;gap:12px;border-radius:0;background:none;padding:12px 16px;border-top:1px solid var(--bd);white-space:normal;font-size:16px;color:var(--tx)}
 html.bx .rel a b{font-weight:600}
 html.bx .rel a i{flex:none;width:36px;height:36px;border-radius:50%;background:var(--bg2);display:grid;place-items:center;color:var(--mut)}
+#offb{position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#323232;color:#fff;text-align:center;padding:10px 16px;font-size:14px;transform:translateY(110%);transition:transform .25s;pointer-events:none}
+#offb.on{transform:none}
 </style>
 </head>
 <body>
@@ -668,7 +670,7 @@ html.bx .rel a i{flex:none;width:36px;height:36px;border-radius:50%;background:v
 <div id="credit">Developed by <b>Whitekid Techzw</b> x <b>Sancho Tech</b></div>
 <script>
 const $=id=>document.getElementById(id);
-const h=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const h=(t,c,x)=>{const e=document.createElement(t);if(t==='img'){e.loading='lazy';e.decoding='async'}if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const A=(href,x,c)=>{const a=h('a',c,x);a.href=href;a.target='_blank';a.rel='noopener';return a};
 const txt=s=>new DOMParser().parseFromString(s||'','text/html').body.textContent;
 const https=u=>/^https:\/\//i.test(u||'')?u:'';
@@ -691,7 +693,7 @@ function logoImg(d,pkg,size,cls){
 const URLRE=/^(https?:\/\/)?(localhost|([a-z0-9-]+\.)+[a-z]{2,24})(:\d+)?([/?#]\S*)?$/i;
 const isUrl=s=>!/\s/.test(s)&&URLRE.test(s);
 const ytThumb=x=>{const m=/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/.exec((x&&x.url)||'');return m?'https://i.ytimg.com/vi/'+m[1]+'/hqdefault.jpg':''};
-function imgEl(src,cls,alt){const i=h('img',cls);i.src=src;i.loading='lazy';i.referrerPolicy='no-referrer';i.alt=alt||'';i.onerror=()=>i.remove();return i}
+function imgEl(src,cls,alt){const i=h('img',cls);i.decoding='async';i.src=src;i.loading='lazy';i.referrerPolicy='no-referrer';i.alt=alt||'';i.onerror=()=>i.remove();return i}
 
 /* ---------- engines, bangs, data ---------- */
 const ENG={
@@ -1321,7 +1323,8 @@ function addTile(){modal('Add shortcut',b=>{
  b.append(n,u,ok);b.appendChild(h('div','ld','Tip: press and hold a shortcut to remove it.'))})}
 
 /* ---------- home: top stories feed ---------- */
-async function feed2(){const F=$('feed');F.innerHTML='';const reg=store.get('feedr','zw'),ck='feedc_'+reg;let c=store.get(ck,null),items=c&&Date.now()-c.t<(reg==='zw'?9e5:36e5)?c.r:null,label=c&&c.l;
+async function feed2(noRefresh){const F=$('feed');F.innerHTML='';const reg=store.get('feedr','zw'),ck='feedc_'+reg;let c=store.get(ck,null),fresh=!!c&&Date.now()-c.t<(reg==='zw'?9e5:36e5),items=c&&c.r&&c.r.length?c.r:null,label=c&&c.l;
+ if(items&&!fresh&&!noRefresh)fetch('/api/feed?r='+reg).then(r=>r.ok?r.json():null).then(j=>{if(j&&(j.results||[]).length&&store.get('feedr','zw')===reg){store.set(ck,{t:Date.now(),r:j.results,l:j.label||''});if(!document.body.classList.contains('r'))feed2(true)}}).catch(()=>{});
  if(!items){try{const r=await fetch('/api/feed?r='+reg);if(!r.ok)return;const j=await r.json();items=j.results||[];label=j.label||'';store.set(ck,{t:Date.now(),r:items,l:label})}catch(e){return}}
  items=items.filter(x=>https(x.url));if(!items.length)return;
  const fh=h('div','fh');fh.appendChild(h('h3',null,label||'Top stories'));
@@ -2327,6 +2330,19 @@ function v27Settings(b){[['safe','SafeSearch (hide explicit results)'],['saver',
 function syncTheme(){try{if(window.XSApp&&window.XSApp.setTheme)window.XSApp.setTheme(store.get('theme',null)||'')}catch(e){}}
 window.sysTheme=function(){try{if(store.get('theme',null))return;if(window.XSApp&&XSApp.effectiveTheme)document.documentElement.setAttribute('data-theme',XSApp.effectiveTheme())}catch(e){}};
 new MutationObserver(syncTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});syncTheme();
+
+/* ===== V2.37: stability guards + connection banner ===== */
+(function(){
+ let n=0,t0=0;
+ addEventListener('unhandledrejection',e=>{e.preventDefault()});
+ addEventListener('error',e=>{const now=Date.now();if(now-t0>10000)n=0;t0=now;if(++n===6)try{toast('Something went wrong. Pull down to refresh.')}catch(x){}});
+ const b=document.createElement('div');b.id='offb';b.setAttribute('role','status');b.textContent='No internet connection';document.body.appendChild(b);
+ const upd=()=>b.classList.toggle('on',navigator.onLine===false);
+ const empty=()=>{const o=document.getElementById('out');return !o||!o.querySelector('.res,.nw,.pn,.ar,.vrow,.mt,img')};
+ addEventListener('offline',upd);
+ addEventListener('online',()=>{upd();try{toast('Back online')}catch(x){}
+  try{if(document.body.classList.contains('r')){if(empty())render()}else{const f=document.getElementById('feed');if(f&&!f.children.length)feed2()}}catch(x){}});
+ upd()})();
 </script>
 </body>
 </html>

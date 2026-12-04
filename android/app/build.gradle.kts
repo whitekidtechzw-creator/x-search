@@ -16,8 +16,8 @@ android {
         applicationId = "com.whitekid.xsearch"
         minSdk = 26
         targetSdk = 34
-        versionCode = 22
-        versionName = "2.36.1"
+        versionCode = 24
+        versionName = "2.37.2"
         buildConfigField("String", "SITE_URL", "\"$siteUrl\"")
         manifestPlaceholders["siteHost"] = URI(siteUrl).host
     }
@@ -38,6 +38,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            // same key as release, so the Google sign-in fingerprint never changes between builds
+            signingConfig = signingConfigs.getByName("release")
+        }
         release {
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("release")

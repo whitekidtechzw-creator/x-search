@@ -90,6 +90,8 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
         var desktop = false
     }
     private val tabs = ArrayList<Tab>()
+    /** addresses of recently closed tabs (memory only, newest last, cleared when the session is burned) */
+    private val closedUrls = ArrayList<String>()
     private var curIdx = 0
     private lateinit var navBack: TextView
     private lateinit var navFwd: TextView
@@ -427,6 +429,11 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
     private fun closeTab(i: Int) {
         if (i !in tabs.indices) return
         val t = tabs.removeAt(i)
+        val gone = t.web.url ?: t.url
+        if (gone.startsWith("http") && !gone.startsWith(siteUrl + "/?q=")) {
+            closedUrls.remove(gone); closedUrls.add(gone)
+            while (closedUrls.size > 10) closedUrls.removeAt(0)
+        }
         val wasCur = i == curIdx
         if (i < curIdx) curIdx--
         (t.sr.parent as? ViewGroup)?.removeView(t.sr)
@@ -929,7 +936,7 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
                 MRow(8, "translate", "Translate"), MRow(9, "share", "Share")),
             listOf(
                 MRow(41, "bm", "Bookmarks & history"), MRow(6, "dl", "Downloads$dl"), MRow(42, "tools", "Toolbox", null, true),
-                MRow(23, "priv", "Private mode", priv), MRow(24, "moon", "Night mode", night),
+                MRow(44, "close", "Reopen closed tab"), MRow(23, "priv", "Private mode", priv), MRow(24, "moon", "Night mode", night),
                 MRow(2, "desktop", "Desktop site", t.desktop),
                 MRow(43, "ext", "Full screen", fullScreenOn),
                 MRow(17, "gear", "Settings"), MRow(25, "power", "Exit"))
@@ -1724,6 +1731,8 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
                     }.show()
                 42 -> showMenu(true)
                 43 -> setFullScreenMode(!fullScreenOn)
+                44 -> if (closedUrls.isEmpty()) Toast.makeText(this, "No closed tabs", Toast.LENGTH_SHORT).show()
+                      else addTab(closedUrls.removeAt(closedUrls.size - 1), true)
                 18 -> web.scrollTo(0, 0)
                 19 -> {
                     while (tabs.size > 1) closeTab(tabs.size - 1)
@@ -1931,6 +1940,7 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
         CookieManager.getInstance().flush()
         tabs.forEach { it.web.clearCache(true); it.web.clearHistory(); it.web.clearFormData() }
         while (tabs.size > 1) closeTab(tabs.size - 1)
+        closedUrls.clear()
         web.loadUrl("$siteUrl/")
         Toast.makeText(this, "Session burned", Toast.LENGTH_SHORT).show()
     }
@@ -2511,6 +2521,23 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
                 return false
             }
             openExternal(u)
+            return true
+        }
+
+        /** Android killed the web engine (usually low memory). Without this the whole app closes; with it only the tab restarts. */
+        override fun onRenderProcessGone(view: WebView?, detail: android.webkit.RenderProcessGoneDetail?): Boolean {
+            val dead = tabOf(view) ?: return true
+            val idx = tabs.indexOf(dead)
+            val wasCur = idx == curIdx
+            val url = (dead.url.ifBlank { "$siteUrl/" })
+            (dead.sr.parent as? ViewGroup)?.removeView(dead.sr)
+            try { dead.sr.removeView(dead.web); dead.web.destroy() } catch (_: Exception) { }
+            tabs.removeAt(idx)
+            val fresh = addTab(url, false)
+            tabs.remove(fresh)
+            tabs.add(idx.coerceIn(0, tabs.size), fresh)
+            if (wasCur) selectTab(tabs.indexOf(fresh)) else updateTabCount()
+            Toast.makeText(this@MainActivity, "The page ran out of memory and was reloaded", Toast.LENGTH_LONG).show()
             return true
         }
 

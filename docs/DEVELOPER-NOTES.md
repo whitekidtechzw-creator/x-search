@@ -39,6 +39,15 @@ Read an answer aloud with the **Read aloud** button (uses the phone's text-to-sp
 Question-style searches show an **AI Overview** card. Settings > **AI Overview (auto)** makes it answer automatically; otherwise it waits for your tap.
 Unlike Google you see which engine answered, can **ask another model** (Gemini, ChatGPT, Claude, DeepSeek, Grok) with one tap to compare, copy, have it read aloud, or continue in chat.
 
+## New in v2.37: faster and more stable
+- **Crash recovery**: if Android kills a tab's web engine (low memory), only that tab restarts with a toast; before, the whole app closed (`onRenderProcessGone`).
+- **Reopen closed tab** in the menu (last 10, memory only, cleared by Burn session).
+- **Home opens instantly**: the last news list shows at once, even when old, and is refreshed in the background.
+- **No internet banner** at the bottom; results and news reload by themselves when the connection returns.
+- Images load lazily and decode off the main thread; errors cannot pile up silently (a toast after repeated errors).
+- Website service worker (`sw.js`) opens from the cache and updates in the background (cache name `xs-v37`).
+- Name clash fixed earlier: `setFullScreenMode` (Android's `Activity` already has `setImmersive`).
+
 ## New in v2.36: looks and works like the phone browser
 - **Home** is the browser's: a 4-column shortcut grid (7 shortcuts + a blue **More**) and a plain news list with a small picture on the right. No second search box; the phone's address bar is the only one. AI Mode, Create images, Add shortcut and News topic moved into **More**.
 - **Results** are flat white blocks separated by grey bands (favicon, site, address, blue title, snippet, three dots). Dark mode follows the phone. Desktop site keeps its own layout.
