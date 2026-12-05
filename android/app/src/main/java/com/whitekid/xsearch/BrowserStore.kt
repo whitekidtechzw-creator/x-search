@@ -112,6 +112,9 @@ class BrowserStore(ctx: Context) {
     var darkPages: Boolean
         get() = sp.getBoolean("darkpages", false)
         set(v) { sp.edit().putBoolean("darkpages", v).apply() }
+    var appLock: Boolean
+        get() = sp.getBoolean("applock", false)
+        set(v) { sp.edit().putBoolean("applock", v).apply() }
     var autoBurn: Boolean
         get() = sp.getBoolean("autoburn", false)
         set(v) { sp.edit().putBoolean("autoburn", v).apply() }

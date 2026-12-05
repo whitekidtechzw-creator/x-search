@@ -39,6 +39,20 @@ Read an answer aloud with the **Read aloud** button (uses the phone's text-to-sp
 Question-style searches show an **AI Overview** card. Settings > **AI Overview (auto)** makes it answer automatically; otherwise it waits for your tap.
 Unlike Google you see which engine answered, can **ask another model** (Gemini, ChatGPT, Claude, DeepSeek, Grok) with one tap to compare, copy, have it read aloud, or continue in chat.
 
+## New in v3.0
+- **Home-screen widget**: long-press the home screen, Widgets, x-search. A search bar with a microphone. Tap it to open the search page; tap the mic to speak (`SearchWidget.kt`, `res/layout/widget_search.xml`).
+- **Quick Settings tile**: edit the tiles in the notification shade and drag in **x-search** (`XSearchTile.kt`).
+- **App lock** (menu): asks for the phone's fingerprint, face, PIN or pattern after 30 seconds away. Needs a screen lock set in Android.
+- **Picture-in-picture**: press Home while a video is full screen and it keeps playing in a small window.
+- **HTTPS everywhere**: normal `http` links are upgraded to `https` (the app blocks plain http).
+- `xsearch://search` opens the native search page (used by the widget and the tile). The V3 pieces from v2.36 to v2.38 are included: browser-style home and results, crash recovery, reopen closed tab, "Open with" list, default browser.
+
+## New in v2.38: x-search is a browser in the "Open with" list
+- Tap a link in WhatsApp, SMS, email... and x-search is now offered next to Browser, Bing and others (`http`/`https` intent filter in `AndroidManifest.xml`). Choose **Just once** or **Always**.
+- A link from another app opens in a **new tab** (the page you were reading stays). Plain `http` links are upgraded to `https`.
+- Saved `.html` pages from a file manager open in the app. "Search the web" requests from other apps (`WEB_SEARCH`) open results.
+- Menu: **Set as default browser** opens Android's default-app settings.
+
 ## New in v2.37: faster and more stable
 - **Crash recovery**: if Android kills a tab's web engine (low memory), only that tab restarts with a toast; before, the whole app closed (`onRenderProcessGone`).
 - **Reopen closed tab** in the menu (last 10, memory only, cleared by Burn session).

@@ -105,6 +105,22 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
     private lateinit var fullHolder: FrameLayout
     private var customView: View? = null
     private var fullScreenOn = false
+    /** true while handling a link or search that arrived from another app while x-search was already running */
+    private var fromOutside = false
+
+    // ---- app lock: asks for the phone's screen lock after 30 seconds away ----
+    private var lastLeft = 0L
+    private var needLock = true
+    private var locking = false
+    private var lockCover: View? = null
+    private val lockLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        locking = false
+        if (r.resultCode == RESULT_OK) {
+            needLock = false
+            lastLeft = android.os.SystemClock.elapsedRealtime()
+            hideLockCover()
+        } else finish()
+    }
     private var customCb: WebChromeClient.CustomViewCallback? = null
     private lateinit var bstore: BrowserStore
     private var defaultUa = ""
@@ -936,7 +952,7 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
                 MRow(8, "translate", "Translate"), MRow(9, "share", "Share")),
             listOf(
                 MRow(41, "bm", "Bookmarks & history"), MRow(6, "dl", "Downloads$dl"), MRow(42, "tools", "Toolbox", null, true),
-                MRow(44, "close", "Reopen closed tab"), MRow(23, "priv", "Private mode", priv), MRow(24, "moon", "Night mode", night),
+                MRow(44, "close", "Reopen closed tab"), MRow(45, "ext", "Set as default browser"), MRow(46, "priv", "App lock", bstore.appLock), MRow(23, "priv", "Private mode", priv), MRow(24, "moon", "Night mode", night),
                 MRow(2, "desktop", "Desktop site", t.desktop),
                 MRow(43, "ext", "Full screen", fullScreenOn),
                 MRow(17, "gear", "Settings"), MRow(25, "power", "Exit"))
@@ -1016,7 +1032,7 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
             val pr = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(24), 0, dp(20), 0); isClickable = true
                 setOnClickListener { popup.dismiss(); AlertDialog.Builder(this@MainActivity).setTitle("x-search " + BuildConfig.VERSION_NAME)
-                    .setMessage("Developed by Whitekid Techzw x Sancho Tech\n\nSearch, AI Overview, tabs, a download manager with pause and install, and more in one app.")
+                    .setMessage("Developed by Whitekid Techzw x Sancho Tech\n\nSearch, AI Overview, tabs, a download manager with pause and install, a home-screen search widget, a Quick Settings tile, app lock, picture-in-picture and more in one app.")
                     .setPositiveButton("OK", null).show() }
             }
             pr.addView(TextView(this).apply {
@@ -1263,7 +1279,7 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
             },
             sRow(p, "About x-search", "Version " + BuildConfig.VERSION_NAME) {
                 AlertDialog.Builder(this).setTitle("x-search " + BuildConfig.VERSION_NAME)
-                    .setMessage("Developed by Whitekid Techzw x Sancho Tech\n\nSearch, AI Overview, tabs, a download manager with pause and install, and more in one app.")
+                    .setMessage("Developed by Whitekid Techzw x Sancho Tech\n\nSearch, AI Overview, tabs, a download manager with pause and install, a home-screen search widget, a Quick Settings tile, app lock, picture-in-picture and more in one app.")
                     .setPositiveButton("OK", null).show()
             }
         )))
@@ -1731,6 +1747,23 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
                     }.show()
                 42 -> showMenu(true)
                 43 -> setFullScreenMode(!fullScreenOn)
+                45 -> try {
+                    startActivity(Intent(android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+                    Toast.makeText(this, "Tap Browser app, then choose x-search", Toast.LENGTH_LONG).show()
+                } catch (e: Exception) {
+                    Toast.makeText(this, "Open Settings > Apps > Default apps > Browser app", Toast.LENGTH_LONG).show()
+                }
+                46 -> {
+                    val km = getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
+                    if (!bstore.appLock && !km.isDeviceSecure) {
+                        Toast.makeText(this, "Set a screen lock in Android settings first", Toast.LENGTH_LONG).show()
+                    } else {
+                        bstore.appLock = !bstore.appLock
+                        needLock = false
+                        lastLeft = android.os.SystemClock.elapsedRealtime()
+                        Toast.makeText(this, if (bstore.appLock) "App lock on. x-search asks for your screen lock after 30 seconds away." else "App lock off", Toast.LENGTH_LONG).show()
+                    }
+                }
                 44 -> if (closedUrls.isEmpty()) Toast.makeText(this, "No closed tabs", Toast.LENGTH_SHORT).show()
                       else addTab(closedUrls.removeAt(closedUrls.size - 1), true)
                 18 -> web.scrollTo(0, 0)
@@ -2077,7 +2110,9 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        fromOutside = true
         handleIntent(intent)
+        fromOutside = false
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -2091,6 +2126,47 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
         updateStrip()
         web.onResume()
         if (pageViews.isNotEmpty()) refreshPages()
+        checkLock()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        lastLeft = android.os.SystemClock.elapsedRealtime()
+    }
+
+    /** video playing full screen + Home button = a small floating window instead of stopping */
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (customView != null) try {
+            enterPictureInPictureMode(android.app.PictureInPictureParams.Builder().setAspectRatio(android.util.Rational(16, 9)).build())
+        } catch (_: Exception) { }
+    }
+
+    private fun checkLock() {
+        if (!bstore.appLock || locking) return
+        if (!needLock && android.os.SystemClock.elapsedRealtime() - lastLeft < 30_000) return
+        val km = getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
+        if (!km.isDeviceSecure) {
+            bstore.appLock = false; needLock = false
+            Toast.makeText(this, "App lock needs a screen lock. Set one in Android settings.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val i = km.createConfirmDeviceCredentialIntent("x-search", "Unlock to continue") ?: return
+        locking = true
+        showLockCover()
+        try { lockLauncher.launch(i) } catch (_: Exception) { locking = false; hideLockCover() }
+    }
+
+    private fun showLockCover() {
+        if (lockCover != null) return
+        val v = View(this).apply { setBackgroundColor(Pal(this@MainActivity).page); isClickable = true }
+        lockCover = v
+        addContentView(v, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+    }
+
+    private fun hideLockCover() {
+        (lockCover?.parent as? ViewGroup)?.removeView(lockCover)
+        lockCover = null
     }
 
     override fun onPause() {
@@ -2135,12 +2211,22 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
                     if (d.scheme == "xsearch") {
                         when (d.host) {
                             "voice" -> wantVoice = true
+                            "search" -> Handler(Looper.getMainLooper()).postDelayed({ showSearchPage("") }, 350)
                             "images", "videos", "news", "apps", "maps" -> target = siteUrl + "/?tab=" + d.host
                         }
-                    } else if (d.host == siteHost) {
+                    } else if (d.scheme == "http" || d.scheme == "https") {
+                        // a link tapped in another app (WhatsApp, SMS...): plain http is upgraded because the app blocks cleartext traffic
+                        val link = if (d.scheme == "http") d.buildUpon().scheme("https").build().toString() else d.toString()
+                        if (fromOutside) { addTab(link, true); return }
+                        target = link
+                    } else if (d.scheme == "content" || d.scheme == "file") {
                         target = d.toString()
                     }
                 }
+            }
+            Intent.ACTION_WEB_SEARCH -> {
+                val t = i.getStringExtra(android.app.SearchManager.QUERY)
+                if (!t.isNullOrBlank()) target = siteUrl + "/?q=" + Uri.encode(t.trim().take(300))
             }
         }
         web.loadUrl(target)
@@ -2511,6 +2597,9 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
             if (u.scheme == "file") return false
             // every web link opens inside the app; only mail / phone / store links go to other apps
             if (u.scheme == "https" || u.scheme == "http") {
+                if (u.scheme == "http" && request.isForMainFrame && request.method == "GET") {
+                    view?.loadUrl(u.buildUpon().scheme("https").build().toString()); return true
+                }
                 if (request.isForMainFrame && isFocusBlocked(u.host)) { focusPage(view, u.host ?: ""); return true }
                 if (request.isForMainFrame && request.method == "GET" && u.host != siteHost) {
                     val c = cleanUrl(u.toString())
