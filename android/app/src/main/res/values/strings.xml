@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">x-search</string>
+    <string name="sc_voice">Voice search</string>
+    <string name="sc_images">Images</string>
+    <string name="sc_videos">Videos</string>
+    <string name="sc_news">News</string>
+    <string name="widget_hint">Search x-search</string>
+    <string name="widget_desc">Search from your home screen, or tap the microphone to speak.</string>
+    <string name="tile_label">x-search</string>
+    <!-- Paste your Google "Web application" OAuth client ID here (see docs/GOOGLE-SIGNIN.md). Leave as is to keep Google sign-in switched off. -->
+    <string name="google_web_client_id" translatable="false">538666847448-5cc2qe4pq55gj5mdjgfdhrlchfj9tael.apps.googleusercontent.com</string>
+</resources>

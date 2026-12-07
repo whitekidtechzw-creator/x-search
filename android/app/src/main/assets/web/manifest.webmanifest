@@ -1,0 +1,71 @@
+{
+  "name": "x-search",
+  "short_name": "x-search",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0d12",
+  "theme_color": "#0b0d12",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "description": "Search the web, apps, images, videos and news",
+  "share_target": {
+    "action": "/",
+    "method": "GET",
+    "params": {
+      "title": "t",
+      "text": "q"
+    }
+  },
+  "shortcuts": [
+    {
+      "name": "Images",
+      "url": "/?tab=images",
+      "icons": [
+        {
+          "src": "/icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "Videos",
+      "url": "/?tab=videos",
+      "icons": [
+        {
+          "src": "/icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "News",
+      "url": "/?tab=news",
+      "icons": [
+        {
+          "src": "/icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "Apps",
+      "url": "/?tab=apps",
+      "icons": [
+        {
+          "src": "/icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    }
+  ]
+}
