@@ -14,6 +14,7 @@
 :root[data-theme="dark"]{color-scheme:dark;--bg:#202124;--bg2:#303134;--fld:#303134;--tx:#e8eaed;--mut:#9aa0a6;--bd:#3c4043;--ln:#8ab4f8;--ac:#8ab4f8;--ac2:#8ab4f8;--ok:#81c995;--wa:#fdd663;--glass:rgba(32,33,36,.96);--sh:0 1px 6px rgba(0,0,0,.6)}
 *{box-sizing:border-box}
 html{height:100%;scroll-padding-top:130px}
+@font-face{font-family:"XS Emoji";src:url(/fonts/NotoColorEmoji.ttf) format("truetype");unicode-range:U+1F000-1FAFF,U+2600-27BF,U+1F1E6-1F1FF,U+200D,U+FE0F,U+20E3;font-display:swap}
 body{margin:0;min-height:100%;background:var(--bg);color:var(--tx);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:70px}
 a{color:var(--ln);text-decoration:none}a:hover{text-decoration:underline}
 img{display:block}
@@ -282,7 +283,7 @@ body.wp:not(.r)::before{content:"";position:fixed;inset:0;z-index:-1;background:
 .tbl th{background:var(--bg2)}
 
 /* Google-style theme + system font */
-html,body,button,input,select,textarea{font-family:system-ui,-apple-system,Roboto,"Segoe UI",sans-serif}
+html,body,button,input,select,textarea{font-family:system-ui,-apple-system,Roboto,"Segoe UI",sans-serif,"XS Emoji"}
 .fx{display:none}
 .brand i{background:none;-webkit-text-fill-color:currentColor;color:var(--ac)}
 .fld{background:var(--fld);border-color:var(--bd);box-shadow:none;backdrop-filter:none}
@@ -1229,7 +1230,7 @@ function settings(){modal('Settings',b=>{
  ts.onchange=()=>{store.set('theme',ts.value||null);if(ts.value)document.documentElement.setAttribute('data-theme',ts.value);else{document.documentElement.removeAttribute('data-theme');window.sysTheme&&sysTheme()}};th.appendChild(ts);b.appendChild(th);
  const en=h('div','row2');en.appendChild(h('label',null,'Fallback engine (if live results are off)'));const es=h('select');Object.keys(ENG).forEach(k=>{const op=h('option',null,ENG[k].n);op.value=k;es.appendChild(op)});es.value=eng();es.onchange=()=>store.set('eng',es.value);en.appendChild(es);b.appendChild(en);
  v27Settings(b);const bt=h('div');bt.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin-top:14px';
- [['Permissions',()=>{gd.close();openPerm()}],['Clear history',()=>{store.set('hist',[]);rec();toast('History cleared')}],['Clear bookmarks',()=>{store.set('bm',[]);bmBtn();toast('Bookmarks cleared')}],['Reset shortcuts',()=>{store.set('tiles',null);tiles();toast('Shortcuts reset')}],['Online AI: '+(aiOn()?'on':'off'),()=>{store.set('aion',!aiOn());toast('Online AI '+(aiOn()?'on':'off'));gd.close()}],['AI answer in results: '+(AIOVOn()?'on':'off'),()=>{store.set('aiov2',!AIOVOn());toast('AI answer in results '+(AIOVOn()?'on':'off'));gd.close()}],['About x-search',()=>{gd.close();modal('About x-search',b=>{const t=h('div');t.style.cssText='font-size:18px;font-weight:600;padding:4px 0';t.textContent='x-search';b.appendChild(t);const d=h('div');d.style.padding='4px 0 10px';d.textContent='Developed by Whitekid Techzw x Sancho Tech';b.appendChild(d);b.appendChild(h('div','sub','Search, AI Mode, team cards, image creator, app installs, tabs and more. No ads, no tracking.'))})}],['Site rules ('+(RU().block.length+RU().boost.length)+')',()=>{gd.close();rulesModal()}],['Daily wallpaper: '+(store.get('wall',false)===true?'on':'off'),()=>{store.set('wall',store.get('wall',false)!==true);applyWallpaper();toast('Daily wallpaper '+(store.get('wall',false)===true?'on':'off'));gd.close()}],['Trending on home: '+(store.get('trend',true)===false?'off':'on'),()=>{store.set('trend',store.get('trend',true)===false);toast('Trending '+(store.get('trend',true)===false?'off':'on')+' (applies next visit)');gd.close()}],['Backup & restore',()=>{gd.close();backupModal()}]].forEach(x=>{const c=h('button','btn',x[0]);c.onclick=x[1];bt.appendChild(c)});b.appendChild(bt)})}
+ [['Permissions',()=>{gd.close();openPerm()}],['Clear history',()=>{store.set('hist',[]);rec();toast('History cleared')}],['Clear bookmarks',()=>{store.set('bm',[]);bmBtn();toast('Bookmarks cleared')}],['Reset shortcuts',()=>{store.set('tiles',null);tiles();toast('Shortcuts reset')}],['Online AI: '+(aiOn()?'on':'off'),()=>{store.set('aion',!aiOn());toast('Online AI '+(aiOn()?'on':'off'));gd.close()}],['AI answer in results: '+(AIOVOn()?'on':'off'),()=>{store.set('aiov2',!AIOVOn());toast('AI answer in results '+(AIOVOn()?'on':'off'));gd.close()}],['About x-search',()=>{gd.close();modal('About x-search',b=>{const t=h('div');t.style.cssText='font-size:18px;font-weight:600;padding:4px 0';t.textContent='x-search';b.appendChild(t);const d=h('div');d.style.padding='4px 0 10px';d.textContent='Developed by Whitekid Techzw x Sancho Tech';b.appendChild(d);b.appendChild(h('div','sub','Search, AI Mode, team cards, image creator, app installs, tabs and more. No ads, no tracking.'))})}],['Site rules ('+(RU().block.length+RU().boost.length)+')',()=>{gd.close();rulesModal()}],['Wallpaper',()=>{gd.close();openWallpapers()}],['Trending on home: '+(store.get('trend',true)===false?'off':'on'),()=>{store.set('trend',store.get('trend',true)===false);toast('Trending '+(store.get('trend',true)===false?'off':'on')+' (applies next visit)');gd.close()}],['Backup & restore',()=>{gd.close();backupModal()}]].forEach(x=>{const c=h('button','btn',x[0]);c.onclick=x[1];bt.appendChild(c)});b.appendChild(bt)})}
 
 /* ---------- find in page ---------- */
 let fm=[],fi=-1;
@@ -2045,10 +2046,57 @@ async function homeExtras(){
    const j=await jget('https://wikimedia.org/api/rest_v1/metrics/pageviews/top/en.wikipedia/all-access/'+y+'/'+m+'/'+dy);
    const list=((j.items&&j.items[0]&&j.items[0].articles)||[]).map(x=>x.article.replace(/_/g,' ')).filter(x=>!/^(Main Page|Special:|Wikipedia:|Portal:|File:|Category:|Help:|Talk:|Template:)/i.test(x)&&!/^-$/.test(x)).slice(0,8);c={d:key,list};store.set('trendc',c)}
   if(c.list.length){const l=h('div','sub','Trending on the web');l.style.cssText='width:100%;text-align:center;margin-top:8px';w.appendChild(l);c.list.forEach(x=>chip(x,()=>go(x)))}}catch(e){}}
+/* ===== v3.4 offline pack: country cards, bundled wallpapers ===== */
+let WORLD=null,WIDX=null,WLOAD=null;
+const nrm=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const WALIAS={'usa':'US','united states of america':'US','america':'US','uk':'GB','britain':'GB','great britain':'GB','england':'GB','uae':'AE','drc':'CD','dr congo':'CD','ivory coast':'CI','swaziland':'SZ','holland':'NL','czech republic':'CZ','burma':'MM','south korea':'KR','north korea':'KP','russia':'RU','vatican':'VA','east timor':'TL','cape verde':'CV','palestine':'PS','turkey':'TR','macedonia':'MK','laos':'LA','syria':'SY','vietnam':'VN','iran':'IR','brunei':'BN','moldova':'MD','tanzania':'TZ','bolivia':'BO','venezuela':'VE','congo':'CG','zim':'ZW','sa':'ZA','rsa':'ZA'};
+function loadWorld(){if(WORLD)return Promise.resolve(WORLD);
+ if(!WLOAD)WLOAD=jget('/world.json').then(a=>{WORLD=a;WIDX=new Map();
+  a.forEach(c=>{[c.n].concat(c.a||[]).forEach(n=>{const k=nrm(n);if(k&&!WIDX.has(k))WIDX.set(k,c)})});
+  Object.keys(WALIAS).forEach(k=>{const c=a.find(x=>x.c===WALIAS[k]);if(c&&!WIDX.has(k))WIDX.set(k,c)});return a}).catch(()=>{WLOAD=null;return null});
+ return WLOAD}
+function worldFind(q){if(!WIDX)return null;return WIDX.get(nrm(q).replace(/^the /,''))||null}
+function countryCards(t,box){let m,name=t,topic='';
+ if(!WIDX){loadWorld();return false}
+ if(m=t.match(/^(?:what(?:'s| is)\s+)?(?:the\s+)?(capital|capital city|currency|languages?|time ?zones?|calling code|dial(?:ing)? code|phone code|country code|flag)\s+(?:of|in|for)\s+(.+?)\??$/i)){topic=m[1];name=m[2]}
+ else if(m=t.match(/^(.+?)\s+(capital|capital city|currency|languages?|time ?zones?|calling code|dial(?:ing)? code|phone code|country code|flag|country facts?|facts)$/i)){name=m[1];topic=m[2]}
+ else if(m=t.match(/^(?:country|nation|flag of|about)\s+(.+)$/i)){name=m[1]}
+ const c=worldFind(name);if(!c)return false;
+ box.appendChild(countryCard(c,topic.toLowerCase()));return true}
+function countryCard(c,topic){return utilCard(c.f+' '+c.n,b=>{
+ const rows=[];
+ if(c.cap)rows.push(['Capital',c.cap,'capital']);
+ if(c.cur&&c.cur.length)rows.push(['Currency',c.cur.map(k=>k.name+' ('+k.code+(k.sym?', '+k.sym:'')+')').join(' · '),'currency']);
+ if(c.lang&&c.lang.length)rows.push(['Languages',c.lang.map(l=>l.n).join(', '),'language']);
+ if(c.tel)rows.push(['Calling code',c.tel,'calling']);
+ if(c.tz&&c.tz.length){let now='';try{const z=c.tz[0];now=new Date().toLocaleTimeString([], {timeZone:z,hour:'2-digit',minute:'2-digit'})+' ('+z.split('/').pop().replace(/_/g,' ')+')'}catch(e){}
+  if(now)rows.push(['Time now',now,'time']);
+  rows.push(['Time zone'+(c.tz.length>1?'s':''),c.tz.slice(0,3).join(', ')+(c.tz.length>3?' and more':''),'zone'])}
+ if(c.r)rows.push(['Continent',c.r,'continent']);
+ if(c.a&&c.a.length)rows.push(['Also called',c.a.slice(0,6).join(', '),'']);
+ const want=/capital/.test(topic)?'capital':/currency/.test(topic)?'currency':/language/.test(topic)?'language':/calling|dial|phone|country code/.test(topic)?'calling':/zone/.test(topic)?'zone':'';
+ rows.sort((a,z)=>(z[2]===want&&want?1:0)-(a[2]===want&&want?1:0));
+ rows.forEach((r,i)=>{const d=h('div','row2');const l=h('label',null,r[0]);const v=h('span',null,r[1]);v.style.cssText='flex:2;text-align:right'+(i===0&&want?';font-weight:700;font-size:17px':'');d.appendChild(l);d.appendChild(v);b.appendChild(d)});
+ b.appendChild(h('div','sub','Works offline, from the pack inside this app. Facts can change.'))})}
+const WPN=24;
+function setWall(src,label){document.documentElement.style.setProperty('--wpu','url("'+src+'")');document.body.classList.add('wp');let c=$('wpc');if(!c){c=h('div');c.id='wpc';document.body.appendChild(c)}c.textContent=label}
 async function applyWallpaper(){
+ const pick=store.get('wallpick','');
+ if(pick&&/^w\d\d$/.test(pick)){setWall('/wp/'+pick+'.webp','');return}
  if(store.get('wall',false)!==true){document.body.classList.remove('wp');return}
- try{const j=await jget('/api/wallpaper');if(!j.img)return;document.documentElement.style.setProperty('--wpu','url("'+j.img+'")');document.body.classList.add('wp');
-  let c=$('wpc');if(!c){c=h('div');c.id='wpc';document.body.appendChild(c)}c.textContent='\ud83d\udcf7 '+(j.title||j.copyright||'Bing image of the day')}catch(e){}}
+ try{const j=await jget('/api/wallpaper');if(!j.img)throw 0;setWall(j.img,'📷 '+(j.title||j.copyright||'Bing image of the day'))}
+ catch(e){const d=new Date(),n=1+((d.getFullYear()*366+d.getMonth()*31+d.getDate())%WPN);setWall('/wp/w'+String(n).padStart(2,'0')+'.webp','Offline wallpaper')}}
+function openWallpapers(){modal('Wallpaper',b=>{
+ const cur=store.get('wallpick','')||(store.get('wall',false)===true?'daily':'');
+ const g=h('div');g.style.cssText='display:grid;grid-template-columns:repeat(4,1fr);gap:8px';
+ const cell=(id,label,src)=>{const x=h('button');x.style.cssText='border:2px solid '+(cur===id?'var(--ac)':'transparent')+';border-radius:12px;padding:0;overflow:hidden;background:var(--bg2);cursor:pointer;aspect-ratio:9/19;color:var(--tx);font:inherit;font-size:12px';
+  if(src){const i=h('img');i.src=src;i.style.cssText='width:100%;height:100%;object-fit:cover;display:block';x.appendChild(i)}else x.textContent=label;
+  x.onclick=()=>{if(id===''){store.set('wall',false);store.set('wallpick','')}else if(id==='daily'){store.set('wall',true);store.set('wallpick','')}else store.set('wallpick',id);applyWallpaper();openWallpapers()};g.appendChild(x)};
+ cell('','None');cell('daily','Daily photo (online)');
+ for(let i=1;i<=WPN;i++){const id='w'+String(i).padStart(2,'0');cell(id,'','/wp/t'+id.slice(1)+'.webp')}
+ b.appendChild(g)})}
+function wallRow(b){const r=h('div','row2');r.appendChild(h('label',null,'Wallpaper'));const x=h('button','btn','Choose');x.onclick=openWallpapers;r.appendChild(x);b.appendChild(r)}
+function v27Settings(b){v27SettingsBase(b);wallRow(b)}
 
 /* ---------- utility cards: QR, JSON, hashes, UUID, epoch, URL/Base64, countdown ---------- */
 function utilCard(title,fn){const d=h('div','pn');d.appendChild(h('h2',null,title));const b=h('div');d.appendChild(b);fn(b,d);return d}
@@ -2163,7 +2211,7 @@ $('lbx').onclick=()=>$('lb').close();
 $('lb').addEventListener('click',e=>{if(e.target===$('lb'))$('lb').close()});
 document.addEventListener('keydown',e=>{const n=document.activeElement.tagName;if(e.key==='/'&&n!=='INPUT'&&n!=='TEXTAREA'){e.preventDefault();q.focus()}if((e.ctrlKey||e.metaKey)&&e.key==='f'&&st.q){e.preventDefault();fopen()}});
 TRY.forEach(s=>{const a=h('a',null,s);a.onclick=()=>go(s);$('try').appendChild(a)});
-homeExtras();applyWallpaper();
+homeExtras();applyWallpaper();setTimeout(loadWorld,1500);
 const th=store.get('theme',null);if(th)document.documentElement.setAttribute('data-theme',th);
 window.xsVoice=t=>{q.value=t;go(t)};
 $('mic').onclick=()=>{if(window.XSApp&&window.XSApp.voice){window.XSApp.voice();return}const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast('Voice search is not supported in this browser');return}
@@ -2325,12 +2373,13 @@ async function tvCard(name,box,tok){
  if(https(j.url)){const a=A(j.url,'More on TVMaze','go');a.style.cssText='display:inline-block;margin:0 18px 14px';d.appendChild(a)}box.appendChild(d)}
 
 function v27Cards(t,box,tok){let m;
+ if(countryCards(t,box))return true;
  if(m=t.match(/^(?:stock|stocks|share price|quote|ticker)\s+([a-z0-9.^-]{1,12})$/i)||t.match(/^([a-z]{1,12})\s+(?:stock|stock price|share price|shares)$/i)){
   const k=m[1].toLowerCase(),sym=STK[k]||(k.length<=6||k.includes('.')?k:'');if(sym){stockCard(sym,box,tok).catch(()=>{});return true}}
  if(m=t.match(/^(?:public\s+)?holidays?\s+(?:in\s+|for\s+)?([a-z .'-]{3,40}?)(?:\s+(20\d\d))?$/i)){holidayCard(m[1].trim(),m[2]?+m[2]:0,box,tok).catch(()=>{});return true}
  if(m=t.match(/^(?:tv\s+show|tv\s+series|series|tv)\s+(.{2,60})$/i)){tvCard(m[1].trim(),box,tok).catch(()=>{});return true}
  return false}
-function v27Settings(b){[['safe','SafeSearch (hide explicit results)'],['saver','Data saver (no thumbnails)']].forEach(([k,l])=>{
+function v27SettingsBase(b){[['safe','SafeSearch (hide explicit results)'],['saver','Data saver (no thumbnails)']].forEach(([k,l])=>{
  const r=h('div','row2');r.appendChild(h('label',null,l));const c=h('input');c.type='checkbox';c.checked=!!store.get(k,false);
  c.onchange=()=>{store.set(k,c.checked);if(k==='saver')applySaver();else AC.clear();toast(l.split(' (')[0]+(c.checked?' is on':' is off'))};r.appendChild(c);b.appendChild(r)})}
 

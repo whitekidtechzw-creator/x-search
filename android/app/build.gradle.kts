@@ -24,8 +24,8 @@ android {
         applicationId = "com.whitekid.xsearch"
         minSdk = 26
         targetSdk = 34
-        versionCode = 33
-        versionName = "3.3"
+        versionCode = 34
+        versionName = "3.4"
         buildConfigField("String", "SITE_URL", "\"$siteUrl\"")
         buildConfigField("String", "GOOGLE_API_KEY", "\"$googleApiKey\"")
         buildConfigField("String", "GOOGLE_CX", "\"$googleCx\"")
@@ -88,7 +88,7 @@ dependencies {
 // The app carries its own copy of the website (assets/web) so it runs without the server.
 // Every build refreshes that copy from the web/ folder, so editing web/x-search.html is all you need to do.
 val syncWeb = tasks.register<Copy>("syncWeb") {
-    from("../../web/x-search.html", "../../web/icon.svg", "../../web/manifest.webmanifest", "../../web/sw.js", "../../web/app-routes.js")
+    from("../../web/x-search.html", "../../web/icon.svg", "../../web/manifest.webmanifest", "../../web/sw.js", "../../web/app-routes.js", "../../web/world.json")
     into("src/main/assets/web")
 }
 // team cards, league tables and stock quotes use the same JavaScript that the old server used; it now runs inside the page,

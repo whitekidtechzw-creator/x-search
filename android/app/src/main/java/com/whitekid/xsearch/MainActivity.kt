@@ -2680,10 +2680,20 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
     }
 
     /** page, icons and /api/ routes for the x-search site come from inside the app (assets/web + LocalApi) */
+    private fun packAsset(path: String, mime: String): WebResourceResponse? = try {
+        val h = HashMap<String, String>()
+        h["Cache-Control"] = "max-age=31536000"
+        h["Access-Control-Allow-Origin"] = "*"
+        WebResourceResponse(mime, null, 200, "OK", h, assets.open(path))
+    } catch (e: Exception) { null }
+
     private fun serveSite(r: WebResourceRequest): WebResourceResponse? {
         val p = r.url.path ?: "/"
         if (p.startsWith("/api/")) return LocalApi.handle(siteUrl, r.url, r.method)
         if (r.method != "GET") return null
+        // offline pack: wallpapers and the emoji font live in assets, outside "web/"
+        if (Regex("/wp/[wt]\\d\\d\\.webp").matches(p)) return packAsset("wp/" + p.substringAfterLast('/'), "image/webp")
+        if (p == "/fonts/NotoColorEmoji.ttf") return packAsset("fonts/NotoColorEmoji.ttf", "font/ttf")
         val (file, mime) = when (p) {
             "", "/", "/index.html" -> "x-search.html" to "text/html"
             "/icon.svg" -> "icon.svg" to "image/svg+xml"
@@ -2692,6 +2702,7 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
             "/app-routes.js" -> "app-routes.js" to "application/javascript"
             "/sports-local.js" -> "sports-local.js" to "application/javascript"
             "/freesearch-local.js" -> "freesearch-local.js" to "application/javascript"
+            "/world.json" -> "world.json" to "application/json"
             else -> return null
         }
         return try { WebResourceResponse(mime, "utf-8", assets.open("web/$file")) } catch (e: Exception) { null }
