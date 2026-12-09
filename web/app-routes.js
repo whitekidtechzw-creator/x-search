@@ -30,11 +30,11 @@
     var res = { status: function (c) { out.code = c; return res; }, json: function (v) { out.v = v; return res; } };
     return Promise.resolve(route({ query: query }, res)).then(function () { return out; });
   }
-  var ROUTES = { team: ['sports', 'teamRoute'], league: ['sports', 'leagueRoute'], stock: ['free', 'stockRoute'] };
+  var ROUTES = { match: ['sports', 'matchRoute'], team: ['sports', 'teamRoute'], league: ['sports', 'leagueRoute'], stock: ['free', 'stockRoute'] };
   /* same shape as fetch(): resolves to { ok, status, json() }; returns null when this is not the app (then use the network) */
   window.XSLocal = {
     get: function (path) {
-      var m = /^\/api\/(team|league|stock)\?(.*)$/.exec(path);
+      var m = /^\/api\/(team|league|stock|match)\?(.*)$/.exec(path);
       if (!m || !(window.XSApp && window.XSApp.httpGet) || !window.__mods) return null;
       var spec = ROUTES[m[1]], mod = window.__mods[spec[0]];
       if (!mod || !mod[spec[1]]) return null;

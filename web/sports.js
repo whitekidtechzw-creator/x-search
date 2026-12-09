@@ -19,7 +19,10 @@ const clean = q => norm(q).split(' ').filter(w => w && !STOP.has(w)).join(' ');
 const ALIAS = { 'man utd': 'manchester united', 'man united': 'manchester united', 'man city': 'manchester city', spurs: 'tottenham hotspur', tottenham: 'tottenham hotspur',
     barca: 'barcelona', psg: 'paris saint germain', bayern: 'bayern munich', inter: 'internazionale', 'inter milan': 'internazionale', atletico: 'atletico madrid', 'atletico de madrid': 'atletico madrid',
     juve: 'juventus', gunners: 'arsenal', wolves: 'wolverhampton wanderers', 'real': 'real madrid', 'newcastle': 'newcastle united', 'west ham': 'west ham united', 'leicester': 'leicester city',
-    'dortmund': 'borussia dortmund', 'bvb': 'borussia dortmund', 'leverkusen': 'bayer leverkusen', 'milan': 'ac milan', 'sporting': 'sporting cp', 'benfica': 'benfica', 'porto': 'porto', 'kaizer chiefs': 'kaizer chiefs', 'orlando pirates': 'orlando pirates' };
+    'dortmund': 'borussia dortmund', 'bvb': 'borussia dortmund', 'leverkusen': 'bayer leverkusen', 'milan': 'ac milan', 'sporting': 'sporting cp', 'benfica': 'benfica', 'porto': 'porto', 'kaizer chiefs': 'kaizer chiefs', 'orlando pirates': 'orlando pirates',
+    city: 'manchester city', united: 'manchester united', utd: 'manchester united', 'man u': 'manchester united', mancity: 'manchester city', manutd: 'manchester united',
+    atleti: 'atletico madrid', pool: 'liverpool', reds: 'liverpool', toffees: 'everton', villa: 'aston villa', brighton: 'brighton and hove albion', palace: 'crystal palace',
+    'real madrid': 'real madrid', madrid: 'real madrid', barcelona: 'barcelona', 'fc barcelona': 'barcelona', napoli: 'napoli', roma: 'as roma', lazio: 'lazio', ajax: 'ajax', celtic: 'celtic', rangers: 'rangers' };
 
 let dir = null, dirAt = 0, dirP = null;
 async function directory() {
@@ -183,4 +186,93 @@ async function leagueRoute(req, res) {
     } catch (e) { res.status(502).json({ error: 'sports_unavailable' }); }
 }
 
-module.exports = { leagueRoute, teamRoute, find, parseEvent, parseDetail, parseTable, parseSquad, clean };
+// ---- "Barca vs City": the most recent meeting (or live / next one) shown like Google: Full-time, score, scorers ----
+const VS_NOISE = /\b(live|score|scores|result|results|match|game|fixture|fixtures|today|tonight|last|latest|full\s*time|ft|highlights|prediction|predictions|h2h|head\s*to\s*head|lineup|lineups|stats|time|when|who|won)\b/gi;
+function splitVs(raw) {
+    const s = String(raw || '').replace(VS_NOISE, ' ').replace(/\s+/g, ' ').trim();
+    const m = s.match(/^(.+?)\s+(?:vs\.?|v\.?|versus|against)\s+(.+)$/i);
+    if (!m) return null;
+    const a = m[1].trim(), b = m[2].trim();
+    if (!a || !b || a.split(' ').length > 3 || b.split(' ').length > 3) return null;
+    return [a, b];
+}
+// looser than find(): "city", "barca", "real" and "man utd" all work, and the biggest leagues win ties
+function findLoose(list, raw) {
+    let q = clean(raw);
+    if (q.length < 3 && !ALIAS[q]) return null;
+    q = ALIAS[q] || q;
+    let best = null, bs = 0;
+    for (const t of list) {
+        const n = clean(t.name), sh = clean(t.short), ni = clean(t.nick), lo = clean(t.loc);
+        let sc = 0;
+        if (n === q || sh === q) sc = 5;
+        else if (q.length >= 4 && (ni === q || lo === q)) sc = 3;
+        else if (q.length >= 4 && (' ' + n + ' ').includes(' ' + q + ' ')) sc = 2;
+        else if (q.length >= 4 && n.startsWith(q)) sc = 1;
+        if (sc > bs) { bs = sc; best = t; }
+    }
+    return best;
+}
+
+const mcache = new Map();
+const seasonNow = () => { const d = new Date(); return d.getMonth() >= 6 ? d.getFullYear() : d.getFullYear() - 1; };
+async function matchData(a, b, fresh) {
+    const key = a.id + '-' + b.id;
+    const hit = mcache.get(key);
+    if (!fresh && hit && Date.now() - hit.at < (hit.live ? 25000 : 120000)) return hit.v;
+    const get = u => j(u).catch(() => null);
+    const Y = seasonNow(), sch = `${BASE}/site/v2/sports/soccer/all/teams/${a.id}/schedule`;
+    const [s0, s1, s2, fx, sb] = await Promise.all([
+        get(sch), get(sch + '?season=' + Y), get(sch + '?season=' + (Y - 1)), get(sch + '?fixture=true'),
+        get(`${BASE}/site/v2/sports/soccer/all/teams/${b.id}/schedule`)
+    ]);
+    const ev = d => ((d && d.events) || []).map(parseEvent).filter(Boolean);
+    const seen = new Set(), all = [];
+    for (const e of [].concat(ev(s0), ev(s1), ev(s2), ev(fx))) if (!seen.has(e.id)) { seen.add(e.id); all.push(e); }
+    const vs = all.filter(e => (e.home.id === a.id && e.away.id === b.id) || (e.home.id === b.id && e.away.id === a.id));
+    const past = vs.filter(e => e.done).sort((x, y) => (x.date < y.date ? 1 : -1));
+    const live = vs.find(e => e.state === 'in') || null;
+    const next = vs.filter(e => !e.done && e.state !== 'in').sort((x, y) => (x.date < y.date ? -1 : 1))[0] || null;
+    // today's game that has not started yet is shown first, like Google; otherwise the last full-time result
+    const soon = next && (new Date(next.date) - Date.now() < 36e5 * 36) ? next : null;
+    const main = live || soon || past[0] || next || null;
+    let detail = null;
+    if (main && (main.done || main.state === 'in')) {
+        for (const slug of ['all', main.slug || a.league, a.league]) {
+            const s = await get(`${BASE}/site/v2/sports/soccer/${slug}/summary?event=${main.id}`);
+            if (!s) continue;
+            const goals = parseDetail(s, main.home.id);
+            const v = s.videos && s.videos[0];
+            detail = { events: goals, video: v ? { title: v.headline || v.description || '', url: (v.links && v.links.web && v.links.web.href) || '', thumb: v.thumbnail || '' } : null };
+            if (goals.length || detail.video) break;
+        }
+    }
+    const lastOf = d => ev(d).filter(e => e.done).sort((x, y) => (x.date < y.date ? 1 : -1))[0] || null;
+    const v = {
+        teams: [{ id: a.id, name: a.name, logo: a.logo }, { id: b.id, name: b.name, logo: b.logo }],
+        main, isLive: !!live, isNext: !!main && !main.done && main.state !== 'in', detail,
+        h2h: past.filter(e => !main || e.id !== main.id).slice(0, 5),
+        next: main && main !== next ? next : null,
+        fallback: main ? [] : [lastOf(s0) || lastOf(s1), lastOf(sb)].filter(Boolean),
+        at: Date.now()
+    };
+    if (mcache.size > 200) mcache.clear();
+    mcache.set(key, { at: Date.now(), live: !!live, v });
+    return v;
+}
+
+async function matchRoute(req, res) {
+    const q = String(req.query.q || '').slice(0, 100);
+    const sp = splitVs(q);
+    if (!sp) return res.json({ match: null });
+    try {
+        const list = await directory();
+        const a = findLoose(list, sp[0]), b = findLoose(list, sp[1]);
+        if (!a || !b || a.id === b.id) return res.json({ match: null });
+        const v = await matchData(a, b, !!req.query.fresh);
+        if (!v.main && !v.fallback.length) return res.json({ match: null });
+        res.json({ match: v });
+    } catch (e) { res.status(502).json({ error: 'sports_unavailable' }); }
+}
+
+module.exports = { matchRoute, splitVs, findLoose, leagueRoute, teamRoute, find, parseEvent, parseDetail, parseTable, parseSquad, clean };

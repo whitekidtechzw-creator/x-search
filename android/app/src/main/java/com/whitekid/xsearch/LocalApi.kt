@@ -64,7 +64,7 @@ object LocalApi {
                 "/api/apps" -> apps(uri)
                 "/api/spell" -> spellApi(uri)
                 "/api/wallpaper" -> wallpaper()
-                "/api/team", "/api/league", "/api/stock" -> remoteOnly(siteUrl, uri)   // the page runs these itself inside the app (app-routes.js)
+                "/api/team", "/api/league", "/api/stock", "/api/match" -> remoteOnly(siteUrl, uri)   // the page runs these itself inside the app (app-routes.js)
                 "/api/ai/models" -> null
                 else -> null
             }

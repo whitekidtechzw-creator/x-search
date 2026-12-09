@@ -3036,6 +3036,8 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
         override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
             tabOf(view)?.trail?.frozen = true
             tabOf(view)?.url = url ?: ""
+            // x-search pages do their own pull-to-refresh (spinner follows the finger); other sites keep the native one
+            tabOf(view)?.sr?.isEnabled = Uri.parse(url ?: "").host != siteHost
             if (view === web) { updateBar(url); updateNav() }
         }
 
