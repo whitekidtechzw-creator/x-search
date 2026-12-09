@@ -24,8 +24,8 @@ android {
         applicationId = "com.whitekid.xsearch"
         minSdk = 26
         targetSdk = 34
-        versionCode = 36
-        versionName = "3.6"
+        versionCode = 37
+        versionName = "3.7"
         buildConfigField("String", "SITE_URL", "\"$siteUrl\"")
         buildConfigField("String", "GOOGLE_API_KEY", "\"$googleApiKey\"")
         buildConfigField("String", "GOOGLE_CX", "\"$googleCx\"")
