@@ -808,6 +808,7 @@ function rulesModal(){modal('Site rules',b=>{const R=RU();b.appendChild(h('div',
 function fail(box,e,t,cat){
  const c=h('div','pn failc');
  c.appendChild(h('div','sub',e&&e.error==='slow_down'?'Too many searches at once. Wait a few seconds.':'Couldn\u2019t load results right now.'));
+ if(e&&e.detail){const dd=h('div','sub','('+e.detail+')');dd.style.cssText='font-size:11px;opacity:.7;word-break:break-word';c.appendChild(dd)}
  const b=h('button','btn','Try again');b.onclick=()=>{AC.clear();render()};c.appendChild(b);
  const o=A('https://duckduckgo.com/?q='+encodeURIComponent(t),'Search on DuckDuckGo','btn');o.style.marginLeft='8px';c.appendChild(o);box.appendChild(c)}
 
@@ -1086,8 +1087,17 @@ function relatedBox(t,box,tok){
   const w=h('div','rel'),g=h('div','g');const qs=new Set(t.toLowerCase().split(/\s+/));l.forEach(s=>{const a=h('a'),sp=h('span');s.split(/\s+/).forEach((wd,i)=>{if(i)sp.appendChild(document.createTextNode(' '));sp.appendChild(qs.has(wd.toLowerCase())?document.createTextNode(wd):h('b',null,wd))});const ic=h('i');ic.innerHTML=SVGm;a.append(sp,ic);a.onclick=()=>{q.value=s;go(s)};g.appendChild(a)});
   w.appendChild(h('div','sec','People also search for'));w.appendChild(g);box.appendChild(w)}).catch(()=>{})}
 
+function lev(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
+function spellBanner(sp){const d=h('div','spl'),near=lev(sp.from.toLowerCase(),sp.to.toLowerCase())<=Math.max(2,Math.round(sp.from.length*.35));
+ d.style.cssText='padding:12px 16px 4px;font-size:14px;line-height:1.5';
+ const l1=h('div');l1.appendChild(document.createTextNode((near?'These are results for ':'Including results for ')));const b=h('b',null,sp.to);b.style.cssText='font-style:italic;color:var(--ac)';l1.appendChild(b);
+ const l2=h('div');l2.appendChild(document.createTextNode(near?'Search instead for ':'Search only for '));const a=h('a',null,sp.from);a.href='#';a.style.color='var(--ac)';a.onclick=e=>{e.preventDefault();st.spellOff=true;st.spell=null;render()};l2.appendChild(a);
+ d.append(l1,l2);return d}
 function render(){
- const t=st.q,cat=st.cat,tok=++st.tok;fclear();out.innerHTML='';st.srcs=null;st._srcRes=null;
+ const sp=st.spell&&st.spell.from===st.q&&!st.spellOff?st.spell:null,t=sp?sp.to:st.q,cat=st.cat,tok=++st.tok;fclear();out.innerHTML='';st.srcs=null;st._srcRes=null;
+ if(sp&&(cat==='all'||cat==='images'||cat==='videos'||cat==='news'))out.appendChild(spellBanner(sp));
+ if(!sp&&!st.spellOff&&st.spellFor!==st.q&&cat==='all'&&!isUrl(st.q)&&st.q.length>2){const qq=st.q;st.spellFor=qq;
+  fetch('/api/spell?q='+encodeURIComponent(qq)).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.fix&&st.q===qq&&st.spellFor===qq&&!st.spellOff){st.spell={from:qq,to:j.fix};render()}}).catch(()=>{})}
  if(cat==='all'){
   st.srcs=[];st.srcP=new Promise(r=>{st._srcRes=r});
   const smm=t.match(SUMRE);if(smm){const sb=h('div');out.appendChild(sb);summaryCard(smm[1],sb,tok);return}
@@ -1139,7 +1149,7 @@ function go(text,lucky){
  if(lucky){addHist(text);window.open('https://duckduckgo.com/?q='+encodeURIComponent('\\'+text),'_blank','noopener');return}
  if(isUrl(text)){addHist(text);location.assign(/^https?:\/\//i.test(text)?text:'https://'+text);return}
  {const it=XAI.intent(text);if(it){st.cat=it.cat;text=it.q}}
- if(text!==st.q)st.tf='';const same0=text===st.q&&document.body.classList.contains('r');
+ if(text!==st.q){st.tf='';st.spell=null;st.spellOff=false;st.spellFor=''}const same0=text===st.q&&document.body.classList.contains('r');
  addHist(text);st.q=text;q.value=text;document.body.classList.add('r');
  tabs();render();bmBtn();document.title=text+' – x-search';window.scrollTo(0,0);
  st.blank=null;try{history[(same0||st.spE)?'replaceState':'pushState']({q:text,cat:st.cat,blank:null},'','?q='+encodeURIComponent(text));st.spE=false}catch(e){}}
@@ -1655,6 +1665,9 @@ function ovSources(b){const hs=[],seen={};(st.srcs||[]).forEach(x=>{if(x.host&&!
  const lk=h('button','lnk','\ud83d\udd17');lk.setAttribute('aria-label','Sources');let panel=null;
  lk.onclick=()=>{if(panel){panel.remove();panel=null;return}panel=h('div','srcl');(st.srcs||[]).slice(0,6).forEach(x=>{const a=A(x.url,'');a.className='srow';a.appendChild(logoImg(x.host,'',32));const m=h('div');m.appendChild(h('b',null,txt(x.title).slice(0,80)));m.appendChild(h('small',null,x.host));a.appendChild(m);panel.appendChild(a)});sl.after(panel)};
  sl.appendChild(lk);b.appendChild(sl)}
+function aiLeak(x){x=String(x||'').trim();if(!x)return true;
+ if(/^(the user (asks|wants|is asking|said|says|typed)|user (asks|wants)|okay,? (so|the user|let me)|let me (think|figure|see|analy)|we need to|i need to (figure|think|answer)|hmm|first,? (the user|i need))/i.test(x))return true;
+ return (x.match(/\b(probably|maybe|alternatively|hard to guess|but the user|perhaps|could be|might be)\b/gi)||[]).length>=4&&/\bthe user\b/i.test(x)}
 function aiCard(t,box){if(!aiOn()||isUrl(t)||APP_INTENT.test(t)||t.length<3||t.length>300)return;
  const d=h('div','pn aov'),hd=h('div','aoh');hd.innerHTML=SPARK;hd.appendChild(h('span',null,'x-AI Overview'));hd.appendChild(h('small',null,'answer right here'));d.appendChild(hd);
  const b=h('div','xb');d.appendChild(b);box.appendChild(d);
@@ -1663,6 +1676,8 @@ function aiCard(t,box){if(!aiOn()||isUrl(t)||APP_INTENT.test(t)||t.length<3||t.l
  const show=async cmd=>{b.innerHTML='';[92,100,64].forEach(w=>{const k=h('div','sk2');k.style.width=w+'%';b.appendChild(k)});
   await Promise.race([st.srcP||0,new Promise(z=>setTimeout(z,3500))]);if(tok0!==st.tok)return;
   let r=await aiAsk(cmd,ovPrompt(t));if(tok0!==st.tok)return;
+  if(!r.error&&aiLeak(r.text)){for(const alt of ['gemini','chatgpt','claude','deepseek']){if(alt===cmd)continue;const r2=await aiAsk(alt,ovPrompt(t));if(tok0!==st.tok)return;if(!r2.error&&!aiLeak(r2.text)){r=r2;break}}
+   if(!r.error&&aiLeak(r.text))r={error:'The AI gave a messy answer this time.'}}
   if(r.error&&!show.retried){show.retried=1;await new Promise(z=>setTimeout(z,1200));if(tok0!==st.tok)return;r=await aiAsk(cmd,ovPrompt(t));if(tok0!==st.tok)return}
   b.innerHTML='';
   if(r.error){b.appendChild(h('div',null,r.error));const rb=h('button','btn','Try again');rb.onclick=()=>show(cmd);b.appendChild(rb);return}

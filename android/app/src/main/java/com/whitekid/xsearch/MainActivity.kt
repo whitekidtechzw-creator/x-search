@@ -656,6 +656,9 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
     private var spReq = 0
     private var spFetchJob: Runnable? = null
     private var spClipUsed = ""
+    private class AppHit(val name: String, val pkg: String, val icon: String, val url: String, val ver: String, val size: Long)
+    private var spApps: List<AppHit> = emptyList()
+    private val spIcons = HashMap<String, android.graphics.Bitmap>()
 
     private fun editAddress(prefill: String? = null) {
         if (searchPage != null) return
@@ -735,6 +738,7 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
             val t = e?.toString()?.trim() ?: ""
             clr.visibility = if (t.isEmpty()) View.GONE else View.VISIBLE
             spSugg = emptyList(); spReq++
+            if (t.length < 3) spApps = emptyList()
             spFetchJob?.let { ui.removeCallbacks(it) }
             spDraw()
             if (t.isNotEmpty()) {
@@ -788,6 +792,15 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
 
     private fun spFetch(t: String) {
         val id = ++spReq
+        if (t.length >= 3 && !looksLikeUrl(t)) Thread {
+            val hits = ArrayList<AppHit>()
+            try {
+                LocalApi.appHits(t, 3).forEach { a ->
+                    hits.add(AppHit(a.optString("name"), a.optString("pkg"), a.optString("icon"), a.optString("url"), a.optString("ver"), a.optLong("size", 0)))
+                }
+            } catch (_: Exception) { }
+            runOnUiThread { if (id == spReq && searchPage != null) { spApps = hits; spDraw() } }
+        }.start()
         Thread {
             val out = ArrayList<String>()
             try {
@@ -856,6 +869,9 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
             val hs = android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(row) }
             content.addView(hs, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(dp(12), dp(10), dp(12), 0) })
         }
+        if (typed.length >= 3 && spApps.isNotEmpty() && !looksLikeUrl(typed)) {
+            content.addView(spCard(p, null, spApps.map { spAppRow(p, it) }))
+        }
         val first = if (typed.isNotEmpty()) typed else clipboardText()
         if (first != null) {
             val u = looksLikeUrl(first)
@@ -905,6 +921,73 @@ class MainActivity : AppCompatActivity(), DownloadEngine.Listener {
                 }))
             }
             if (rows.isNotEmpty()) content.addView(spCard(p, null, rows))
+        }
+    }
+
+    private fun appInstalled(pkg: String): Boolean =
+        pkg.isNotEmpty() && try { packageManager.getLaunchIntentForPackage(pkg) != null } catch (_: Exception) { false }
+
+    private fun spLoadIcon(url: String, iv: ImageView) {
+        if (!url.startsWith("https://")) return
+        spIcons[url]?.let { iv.setImageBitmap(it); return }
+        Thread {
+            try {
+                val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 6000; c.readTimeout = 8000
+                val bytes = c.inputStream.use { it.readBytes() }
+                c.disconnect()
+                val bmp = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@Thread
+                val sm = android.graphics.Bitmap.createScaledBitmap(bmp, dp(48), dp(48), true)
+                spIcons[url] = sm
+                runOnUiThread { iv.setImageBitmap(sm) }
+            } catch (_: Exception) { }
+        }.start()
+    }
+
+    /** one app in the search suggestions: icon, name, version and size, and an INSTALL (or OPEN) button, like the Huawei browser */
+    private fun spAppRow(p: Pal, a: AppHit): LinearLayout {
+        val installed = appInstalled(a.pkg)
+        val act = {
+            if (installed) {
+                try { packageManager.getLaunchIntentForPackage(a.pkg)?.let { startActivity(it) } } catch (_: Exception) { }
+            } else if (a.url.startsWith("https://")) {
+                val fn = (a.pkg.ifEmpty { a.name }).replace(Regex("[^A-Za-z0-9._-]"), "_") + (if (a.ver.isNotEmpty()) "-" + a.ver.replace(Regex("[^A-Za-z0-9._-]"), "") else "") + ".apk"
+                closeSearchPage()
+                startDownload(a.url, null, null, null, fn, a.name, a.icon.ifEmpty { null })
+            }
+            Unit
+        }
+        val iv = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP; clipToOutline = true
+            background = GradientDrawable().apply { setColor(p.div); cornerRadius = dp(12).toFloat() }
+            outlineProvider = object : android.view.ViewOutlineProvider() {
+                override fun getOutline(v: View, o: android.graphics.Outline) { o.setRoundRect(0, 0, v.width, v.height, dp(12).toFloat()) }
+            }
+        }
+        spLoadIcon(a.icon, iv)
+        val mb = if (a.size > 0) String.format(Locale.US, "%.0f MB", a.size / 1048576.0) else ""
+        val line = listOf(if (a.ver.isNotEmpty()) "Version ${a.ver}" else "", mb, "Intro", "Privacy", "Permissions").filter { it.isNotEmpty() }.joinToString(" | ")
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(TextView(this@MainActivity).apply {
+                text = a.name; setTextColor(p.tx); textSize = 16f; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = line; setTextColor(p.sub); textSize = 11f; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+            })
+        }
+        val btn = TextView(this).apply {
+            text = if (installed) "OPEN" else "INSTALL"; setTextColor(p.accTx); textSize = 13f; gravity = Gravity.CENTER
+            background = GradientDrawable().apply { setColor(p.card2); cornerRadius = dp(16).toFloat() }
+            setPadding(dp(14), 0, dp(14), 0); setOnClickListener { act() }
+        }
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(72)
+            setPadding(0, dp(8), 0, dp(8))
+            addView(iv, LinearLayout.LayoutParams(dp(48), dp(48)))
+            addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(14); rightMargin = dp(8) })
+            addView(btn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(32)))
+            setOnClickListener { submitSearch(a.name) }
         }
     }
 

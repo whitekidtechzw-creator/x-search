@@ -29,7 +29,10 @@ object LocalApi {
     private const val UA =
         "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
 
-    private val pool = Executors.newFixedThreadPool(8)
+    private val pool = Executors.newCachedThreadPool()
+    /** what each website answered last (status code or error), shown when every search engine fails so the problem can be seen */
+    private val diag = ConcurrentHashMap<String, String>()
+    private const val DUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
     private val memo = ConcurrentHashMap<String, Pair<Long, String>>()
     private val iconMemo = ConcurrentHashMap<String, Pair<String, ByteArray>>()
 
@@ -59,6 +62,7 @@ object LocalApi {
                 "/api/feed" -> feed(uri)
                 "/api/icon" -> icon(uri)
                 "/api/apps" -> apps(uri)
+                "/api/spell" -> spellApi(uri)
                 "/api/wallpaper" -> wallpaper()
                 "/api/team", "/api/league", "/api/stock" -> remoteOnly(siteUrl, uri)   // the page runs these itself inside the app (app-routes.js)
                 "/api/ai/models" -> null
@@ -106,7 +110,8 @@ object LocalApi {
                 else -> localWeb(q, page, tf)
             }
         } catch (e: Exception) { emptyList() }
-        if (list.isEmpty()) return json(502, JSONObject().put("error", "search_failed"))
+        if (list.isEmpty()) return json(502, JSONObject().put("error", "search_failed")
+            .put("detail", diag.entries.joinToString(", ") { it.key + " " + it.value }.take(300)))
         val out = JSONObject().put("results", JSONArray(list)).toString()
         keep(key, out)
         return jsonRaw(200, out)
@@ -164,7 +169,10 @@ object LocalApi {
             else if (code == 401 || code == 403) googleDownUntil = System.currentTimeMillis() + 6 * 3600_000L
             return null
         }
-        val items = JSONObject(body).optJSONArray("items") ?: return emptyList()
+        val root = JSONObject(body)
+        // Google's "did you mean": remembered so the page can ask for it (/api/spell) without spending another search
+        if (type == "web" && page == 0) keep("sp|" + q, root.optJSONObject("spelling")?.optString("correctedQuery").orEmpty().ifEmpty { "-" })
+        val items = root.optJSONArray("items") ?: return emptyList()
         val out = ArrayList<JSONObject>()
         for (i in 0 until items.length()) {
             val row = items.optJSONObject(i) ?: continue
@@ -201,7 +209,10 @@ object LocalApi {
             listOf(
                 { ddgWeb(q, page, tf, false) },
                 { ddgWeb(q, page, tf, true) },
-                { bingWeb(q, page) },
+                { bingWeb(q, page, UA) },
+                { bingWeb(q, page, DUA) },
+                { yahooWeb(q, page) },
+                { braveWeb(q, page) },
                 { mojeekWeb(q, page) },
                 { ddgLite(q) }
             ), 11000L
@@ -231,8 +242,10 @@ object LocalApi {
         c.connectTimeout = timeout; c.readTimeout = timeout; c.requestMethod = "POST"; c.doOutput = true
         c.setRequestProperty("User-Agent", UA); c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
         c.outputStream.use { it.write(form.toByteArray(Charsets.UTF_8)) }
-        if (c.responseCode in 200..299) c.inputStream.bufferedReader().use { it.readText() } else null
-    } catch (e: Exception) { null }
+        val code = c.responseCode
+        diag[hostOf(url)] = code.toString()
+        if (code in 200..299) c.inputStream.bufferedReader().use { it.readText() } else null
+    } catch (e: Exception) { diag[hostOf(url)] = e.javaClass.simpleName; null }
 
     /** DuckDuckGo's lite HTML page, 30 results per request; we hand back 10 per page like the server does. */
     private fun ddgWeb(q: String, page: Int, tf: String, viaPost: Boolean): List<JSONObject> {
@@ -297,8 +310,32 @@ object LocalApi {
         return out
     }
 
-    private fun bingWeb(q: String, page: Int): List<JSONObject> {
-        val html = get("https://www.bing.com/search?q=" + enc(q) + "&first=${page * 10 + 1}&setlang=en", 9000) ?: return emptyList()
+    private fun yahooWeb(q: String, page: Int): List<JSONObject> {
+        val html = get("https://search.yahoo.com/search?p=" + enc(q) + "&b=${page * 10 + 1}&ei=UTF-8", 9000, DUA) ?: return emptyList()
+        val doc = Jsoup.parse(html, "https://search.yahoo.com/")
+        val out = ArrayList<JSONObject>()
+        for (r in doc.select("div.algo")) {
+            val a = r.selectFirst("h3 a") ?: continue
+            var real = a.attr("href")
+            if (real.contains("/RU=")) real = try { java.net.URLDecoder.decode(real.substringAfter("/RU=").substringBefore("/RK="), "UTF-8") } catch (e: Exception) { real }
+            if (!real.startsWith("http")) continue
+            out.add(item(a.text(), real, r.selectFirst(".compText, p")?.text() ?: ""))
+        }
+        return out.take(10)
+    }
+    private fun braveWeb(q: String, page: Int): List<JSONObject> {
+        val html = get("https://search.brave.com/search?q=" + enc(q) + "&offset=$page&source=web", 9000, DUA) ?: return emptyList()
+        val doc = Jsoup.parse(html, "https://search.brave.com/")
+        val out = ArrayList<JSONObject>()
+        for (r in doc.select("div.snippet[data-type=web]")) {
+            val a = r.selectFirst("a[href^=http]") ?: continue
+            val title = r.selectFirst(".title, .snippet-title")?.text().orEmpty().ifEmpty { a.text() }
+            out.add(item(title, a.attr("href"), r.selectFirst(".snippet-description, .generic-snippet .content")?.text() ?: ""))
+        }
+        return out.take(10)
+    }
+    private fun bingWeb(q: String, page: Int, ua: String): List<JSONObject> {
+        val html = get("https://www.bing.com/search?q=" + enc(q) + "&first=${page * 10 + 1}&setlang=en&cc=us", 9000, ua) ?: return emptyList()
         val doc = Jsoup.parse(html, "https://www.bing.com/")
         val out = ArrayList<JSONObject>()
         for (r in doc.select("li.b_algo")) {
@@ -478,6 +515,47 @@ object LocalApi {
         return json(404, JSONObject().put("error", "no_icon"))
     }
 
+    /** the corrected spelling Google suggested for this exact search, or "" (waits briefly while the search itself is still running) */
+    private fun spellApi(uri: Uri): WebResourceResponse {
+        val q = (uri.getQueryParameter("q") ?: "").trim().take(300)
+        var fix = ""
+        if (q.isNotEmpty() && BuildConfig.GOOGLE_API_KEY.isNotBlank()) {
+            for (i in 0 until 30) {
+                val c = cached("sp|$q", 6 * 3600_000L)
+                if (c != null) { fix = if (c == "-") "" else c; break }
+                Thread.sleep(150)
+            }
+        }
+        if (fix.equals(q, true)) fix = ""
+        return json(200, JSONObject().put("fix", fix))
+    }
+
+    /** a few apps for the search page (Petal style), only the ones whose name looks like what was typed */
+    fun appHits(q: String, n: Int): List<JSONObject> {
+        val txt = (apps(Uri.parse("x://a?q=" + enc(q) + "&n=8")).data.bufferedReader().use { it.readText() })
+        val arr = JSONObject(txt).optJSONArray("apps") ?: return emptyList()
+        val qt = q.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length >= 3 }
+        if (qt.isEmpty()) return emptyList()
+        val out = ArrayList<JSONObject>()
+        for (i in 0 until arr.length()) {
+            val a = arr.getJSONObject(i)
+            val nt = a.optString("name").lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length >= 3 }
+            val ok = qt.any { x -> nt.any { y -> y.startsWith(x) || x.startsWith(y) || lev(x, y) <= maxOf(1, minOf(x.length, y.length) / 4) } }
+            if (ok && out.size < n) out.add(a)
+        }
+        return out
+    }
+
+    private fun lev(a: String, b: String): Int {
+        var prev = IntArray(b.length + 1) { it }
+        for (i in 1..a.length) {
+            val cur = IntArray(b.length + 1); cur[0] = i
+            for (j in 1..b.length) cur[j] = minOf(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1)
+            prev = cur
+        }
+        return prev[b.length]
+    }
+
     private fun apps(uri: Uri): WebResourceResponse {
         val q = (uri.getQueryParameter("q") ?: "").trim().take(60)
         if (q.length < 2) return json(200, JSONObject().put("apps", JSONArray()))
@@ -552,12 +630,15 @@ object LocalApi {
         }
     }
 
-    private fun get(url: String, timeout: Int): String? = try {
+    private fun get(url: String, timeout: Int, ua: String = UA): String? = try {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = timeout; c.readTimeout = timeout; c.instanceFollowRedirects = true
-        c.setRequestProperty("User-Agent", UA); c.setRequestProperty("Accept-Language", "en-US,en;q=0.9")
-        if (c.responseCode in 200..299) c.inputStream.bufferedReader().use { it.readText() } else null
-    } catch (e: Exception) { null }
+        c.setRequestProperty("User-Agent", ua); c.setRequestProperty("Accept-Language", "en-US,en;q=0.9")
+        c.setRequestProperty("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+        val code = c.responseCode
+        diag[hostOf(url)] = code.toString()
+        if (code in 200..299) c.inputStream.bufferedReader().use { it.readText() } else null
+    } catch (e: Exception) { diag[hostOf(url)] = e.javaClass.simpleName; null }
 
     private fun bytes(url: String, timeout: Int): Pair<String, ByteArray>? = try {
         val c = URL(url).openConnection() as HttpURLConnection
