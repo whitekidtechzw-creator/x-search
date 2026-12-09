@@ -51,3 +51,4 @@ jobs:
           name: x-search build ${{ github.run_number }}
           files: x-search.apk
           make_latest: true
+          
